@@ -1,3 +1,4 @@
+import { returnPath } from "@/lib/auth/return-path";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
@@ -21,12 +22,12 @@ export default async function VerifyEmailPage(
   const address = typeof email === "string" ? email : (user?.email ?? "");
 
   if (!address) redirect(ROUTES.signup);
-  if (user?.isVerified) redirect(typeof next === "string" ? next : "/");
+  if (user?.isVerified) redirect(returnPath(next) ?? "/");
 
   return (
     <VerifyEmailForm
       email={address}
-      next={typeof next === "string" ? next : undefined}
+      next={returnPath(next)}
     />
   );
 }

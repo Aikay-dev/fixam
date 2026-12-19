@@ -13,6 +13,7 @@ import { GoogleButton } from "@/components/auth/google-button";
 import { Field, fieldA11y } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { authLink, wantsListing } from "@/lib/auth/return-path";
 import { ROUTES, SITE } from "@/lib/constants";
 import { loginSchema, type LoginInput } from "@/lib/validation/auth";
 
@@ -74,7 +75,9 @@ export function LoginForm({
       <div className="grid gap-2 text-center">
         <h1 className="text-2xl font-bold tracking-tight">Welcome back</h1>
         <p className="text-muted-foreground text-sm">
-          Sign in to your Fixam account.
+          {wantsListing(next)
+            ? "Sign in to continue setting up your professional listing."
+            : "Sign in to your Fixam account."}
         </p>
       </div>
 
@@ -164,7 +167,7 @@ export function LoginForm({
               Signing in…
             </>
           ) : (
-            "Sign in"
+            wantsListing(next) ? "Sign in and continue" : "Sign in"
           )}
         </Button>
       </form>
@@ -172,7 +175,7 @@ export function LoginForm({
       <p className="text-muted-foreground text-center text-sm">
         New to Fixam?{" "}
         <Link
-          href={ROUTES.signup}
+          href={authLink(ROUTES.signup, next)}
           className="text-foreground font-medium underline"
         >
           Create an account

@@ -1,7 +1,8 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { authLink, wantsListing } from "@/lib/auth/return-path";
+import { BriefcaseBusiness, Search, Eye, EyeOff, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -29,6 +30,13 @@ export function SignupForm({
   next?: string;
 }) {
   const router = useRouter();
+  const [intent, setIntent] = useState(role);
+  const isArtisan = intent === "artisan";
+  const destination = isArtisan
+    ? ROUTES.listYourServices
+    : wantsListing(next)
+      ? ROUTES.account
+      : (next ?? ROUTES.account);
   const [showPassword, setShowPassword] = useState(false);
 
   const {
@@ -46,7 +54,7 @@ export function SignupForm({
       const response = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(values),
+        body: JSON.stringify({ ...values, role: intent }),
       });
 
       const body = await response.json().catch(() => ({}));
@@ -65,31 +73,59 @@ export function SignupForm({
       }
 
       const params = new URLSearchParams({ email: values.email });
-      if (next) params.set("next", next);
+      params.set("next", destination);
       router.push(`${ROUTES.verifyEmail}?${params.toString()}`);
     } catch {
       toast.error("Network problem. Check your connection and try again.");
     }
   }
 
-  const isArtisan = role === "artisan";
-
   return (
     <div className="grid gap-6">
-      <div className="grid gap-2 text-center">
+      <div className="grid gap-3 text-center">
         <h1 className="text-2xl font-bold tracking-tight">
-          {isArtisan ? "Join Fixam as a professional" : "Create your account"}
+          Create your account
         </h1>
-        <p className="text-muted-foreground text-sm text-balance">
+        <fieldset className="grid grid-cols-2 gap-2">
+          <legend className="mb-2 w-full text-sm font-medium">
+            What would you like to do?
+          </legend>
+          {(
+            [
+              ["customer", "Hire someone", Search],
+              ["artisan", "List my services", BriefcaseBusiness],
+            ] as const
+          ).map(([id, label, Icon]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={intent === id}
+              disabled={isSubmitting}
+              onClick={() => setIntent(id)}
+              className={
+                intent === id
+                  ? "bg-primary text-primary-foreground grid justify-items-center gap-1 rounded-xl border border-primary px-2 py-3 text-sm font-semibold"
+                  : "hover:bg-accent grid justify-items-center gap-1 rounded-xl border px-2 py-3 text-sm font-semibold"
+              }
+            >
+              <Icon className="size-5" aria-hidden />
+              {label}
+            </button>
+          ))}
+        </fieldset>
+        <p
+          aria-live="polite"
+          className="text-muted-foreground text-sm text-balance"
+        >
           {isArtisan
-            ? "Free to list. Free to get customers. No commission, ever."
-            : "You need an account to see a professional's phone number. It's free."}
+            ? "Create your free account, fill in your listing and send it to Fixam for review."
+            : "Find professionals and unlock their contact details for free."}
         </p>
       </div>
 
       {googleEnabled ? (
         <>
-          <GoogleButton next={next ?? (isArtisan ? ROUTES.proProfile : "/")} />
+          <GoogleButton next={destination} />
           <div className="relative text-center">
             <span className="bg-background text-muted-foreground relative z-10 px-3 text-xs uppercase">
               or
@@ -100,8 +136,6 @@ export function SignupForm({
       ) : null}
 
       <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4" noValidate>
-        <input type="hidden" {...register("role")} value={role} readOnly />
-
         {/* Honeypot — hidden from people, irresistible to naive bots. */}
         <div className="hidden" aria-hidden>
           <label htmlFor="website">Website</label>
@@ -113,7 +147,12 @@ export function SignupForm({
           />
         </div>
 
-        <Field id="name" label="Full name" error={errors.name?.message} required>
+        <Field
+          id="name"
+          label="Full name"
+          error={errors.name?.message}
+          required
+        >
           <Input
             {...fieldA11y("name", errors.name?.message)}
             {...register("name")}
@@ -174,6 +213,8 @@ export function SignupForm({
               <Loader2 className="size-4 animate-spin" />
               Creating account…
             </>
+          ) : isArtisan ? (
+            "Continue to email verification"
           ) : (
             "Create account"
           )}
@@ -182,30 +223,12 @@ export function SignupForm({
 
       <p className="text-muted-foreground text-center text-sm">
         Already have an account?{" "}
-        <Link href={ROUTES.login} className="text-foreground font-medium underline">
+        <Link
+          href={authLink(ROUTES.login, destination)}
+          className="text-foreground font-medium underline"
+        >
           Sign in
         </Link>
-      </p>
-
-      <p className="text-muted-foreground text-center text-xs">
-        {isArtisan ? (
-          <>
-            Looking to hire instead?{" "}
-            <Link href={ROUTES.signup} className="underline">
-              Sign up as a customer
-            </Link>
-          </>
-        ) : (
-          <>
-            Are you a professional?{" "}
-            {/* Straight to professional signup — the reader is demonstrably signed
-                out, so routing via /become-an-professional would only bounce them
-                back here. */}
-            <Link href="/signup?role=artisan" className="underline">
-              List your services free
-            </Link>
-          </>
-        )}
       </p>
     </div>
   );

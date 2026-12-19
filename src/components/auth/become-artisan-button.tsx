@@ -35,7 +35,7 @@ export function BecomeArtisanButton() {
       }
 
       // Pull the new role into the session token before navigating.
-      await update();
+      await update({});
 
       toast.success("You're set up. Let's build your profile.");
       router.push(ROUTES.proProfile);

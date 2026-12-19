@@ -1,3 +1,4 @@
+import { returnPath, wantsListing } from "@/lib/auth/return-path";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
@@ -23,14 +24,14 @@ export default async function SignupPage(props: PageProps<"/signup">) {
     // their services, not create a second account. Send them to the flow
     // that adds the role to the account they already have.
     if (role === "artisan") redirect(ROUTES.listYourServices);
-    redirect(typeof next === "string" ? next : "/");
+    redirect(returnPath(next) ?? "/");
   }
 
   return (
     <SignupForm
-      role={role === "artisan" ? "artisan" : "customer"}
+      role={role === "artisan" || wantsListing(returnPath(next)) ? "artisan" : "customer"}
       googleEnabled={features.google}
-      next={typeof next === "string" ? next : undefined}
+      next={returnPath(next)}
     />
   );
 }

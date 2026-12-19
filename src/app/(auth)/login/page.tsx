@@ -1,3 +1,4 @@
+import { returnPath } from "@/lib/auth/return-path";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
@@ -24,12 +25,12 @@ export default async function LoginPage(props: PageProps<"/login">) {
   const { next, error } = await props.searchParams;
 
   const user = await getSessionUser();
-  if (user) redirect(typeof next === "string" ? next : "/");
+  if (user) redirect(returnPath(next) ?? "/");
 
   return (
     <LoginForm
       googleEnabled={features.google}
-      next={typeof next === "string" ? next : undefined}
+      next={returnPath(next)}
       initialError={
         typeof error === "string"
           ? (OAUTH_ERRORS[error] ?? "We couldn't sign you in. Try again.")

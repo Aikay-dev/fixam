@@ -45,13 +45,9 @@ export default async function ProProfilePage() {
 
   return (
     <div className="mx-auto grid max-w-3xl gap-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">My profile</h1>
-        <p className="text-muted-foreground text-sm">
-          Each section saves on its own — you won&apos;t lose work if your
-          connection drops.
-        </p>
-      </div>
+      <h1 className="text-2xl font-bold tracking-tight">
+        {profile.status === "draft" ? "Set up your professional listing" : "My professional listing"}
+      </h1>
 
       <ProfileEditor
         initialProfile={toOwnerArtisan(profile)}

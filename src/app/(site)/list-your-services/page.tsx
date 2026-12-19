@@ -63,19 +63,22 @@ export default async function BecomeAnArtisanPage() {
       <p className="text-muted-foreground mt-2">
         You&apos;re signed in as{" "}
         <span className="text-foreground font-medium">{user.email}</span>. Add
-        professional access to this account — you don&apos;t need a second one.
+        a free listing and keep using this account to hire people.
       </p>
 
-      <Card className="mt-8">
+      <div className="mt-5">
+        <BecomeArtisanButton />
+      </div>
+
+      <Card className="mt-6">
         <CardContent className="grid gap-4 pt-6">
           <p className="font-semibold">What happens next</p>
 
           <ul className="grid gap-2.5 text-sm">
             {[
-              "You'll go straight to your profile editor",
-              "Add your trades — list every one you do, up to eight",
-              "Add your area, phone number and photos of finished work",
-              "Submit for review; we check every professional before they go live",
+              "Enter your name and select up to eight services.",
+              "Add your phone number, state and local government area.",
+              "Check your details and submit your listing for review.",
             ].map((step) => (
               <li key={step} className="flex items-start gap-2">
                 <Check className="mt-0.5 size-4 shrink-0 text-emerald-600" />
@@ -91,8 +94,6 @@ export default async function BecomeAnArtisanPage() {
               stays private until a customer signs up and chooses you.
             </p>
           </div>
-
-          <BecomeArtisanButton />
 
           <p className="text-muted-foreground text-xs">
             You keep your customer account exactly as it is — you can still

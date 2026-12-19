@@ -20,12 +20,12 @@ export async function SiteHeader() {
 
   return (
     <header className="bg-background/95 supports-[backdrop-filter]:bg-background/80 sticky top-0 z-40 border-b backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-1 px-2 sm:gap-3 sm:px-6">
         <Link href="/" className="shrink-0" aria-label={`${SITE.name} home`}>
-          <Logo />
+          <Logo className="max-[350px]:[&>svg]:hidden" />
         </Link>
 
-        <nav className="ml-4 hidden items-center gap-1 md:flex">
+        <nav className="ml-4 hidden items-center gap-1 lg:flex">
           <Button asChild variant="ghost" size="sm">
             <Link href={ROUTES.directory}>Find a professional</Link>
           </Button>
@@ -34,19 +34,26 @@ export async function SiteHeader() {
           </Button>
         </nav>
 
-        <div className="ml-auto flex items-center gap-2">
-          <Button asChild variant="ghost" size="icon" className="md:hidden">
+        <div className="ml-auto flex items-center gap-1 sm:gap-2">
+          <Button asChild variant="ghost" size="icon" className="hidden min-[390px]:inline-flex lg:hidden">
             <Link href={ROUTES.directory} aria-label="Find a professional">
               <Search className="size-4" />
             </Link>
           </Button>
 
           {user ? (
+            <Button asChild size="sm" className="px-2 sm:px-3">
+              <Link href={isArtisan ? ROUTES.proProfile : ROUTES.listYourServices}>
+                {isArtisan ? "My listing" : "List your services"}
+              </Link>
+            </Button>
+          ) : null}
+          {user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm">
+                <Button variant="outline" size="sm" aria-label="Account menu">
                   <UserRound className="size-4" />
-                  <span className="hidden sm:inline">
+                  <span className="hidden max-w-24 truncate sm:inline">
                     {user.name?.split(" ")[0] ?? "Account"}
                   </span>
                 </Button>
@@ -59,7 +66,11 @@ export async function SiteHeader() {
                       Professional dashboard
                     </Link>
                   </DropdownMenuItem>
-                ) : null}
+                ) : (
+                  <DropdownMenuItem asChild>
+                    <Link href={ROUTES.listYourServices}>List your services</Link>
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem asChild>
                   <Link href={ROUTES.accountContacts}>My contacts</Link>
                 </DropdownMenuItem>
@@ -83,15 +94,14 @@ export async function SiteHeader() {
           ) : (
             <>
               <Button asChild variant="ghost" size="sm">
-                <Link href={ROUTES.login}>
+                <Link href={ROUTES.login} aria-label="Sign in">
                   <LogIn className="size-4" />
                   <span className="hidden sm:inline">Sign in</span>
                 </Link>
               </Button>
               <Button asChild size="sm">
                 <Link href={ROUTES.listYourServices}>
-                  <span className="sm:hidden">Join</span>
-                  <span className="hidden sm:inline">List your services</span>
+                  List your services
                 </Link>
               </Button>
             </>

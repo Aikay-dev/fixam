@@ -1,6 +1,8 @@
 "use client";
 
 import { Loader2, MailCheck } from "lucide-react";
+import { useSession } from "next-auth/react";
+import { authLink, wantsListing } from "@/lib/auth/return-path";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -19,6 +21,7 @@ export function VerifyEmailForm({
   next?: string;
 }) {
   const router = useRouter();
+  const { data: session, update } = useSession();
   const [code, setCode] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -55,16 +58,15 @@ export function VerifyEmailForm({
 
       toast.success("Email verified.");
 
-      // Professionals go straight to profile setup — the profile is the whole
-      // reason they signed up, and an empty one earns them nothing.
-      const destination =
-        next ?? (body.isArtisan ? ROUTES.proProfile : ROUTES.login);
-
-      router.push(
-        destination === ROUTES.login
-          ? `${ROUTES.login}?next=${encodeURIComponent("/")}`
-          : `${ROUTES.login}?next=${encodeURIComponent(destination)}`,
-      );
+      const destination = next ?? (body.isArtisan ? ROUTES.listYourServices : ROUTES.account);
+      if (session?.user?.email?.toLowerCase() === email.toLowerCase()) {
+        const fresh = await update({}).catch(() => null);
+        if (fresh?.user?.isVerified) {
+          window.location.replace(destination);
+          return;
+        }
+      }
+      router.replace(authLink(ROUTES.login, destination));
     } catch {
       setError("Network problem. Check your connection and try again.");
     } finally {
@@ -106,6 +108,12 @@ export function VerifyEmailForm({
           <span className="text-foreground font-medium break-all">{email}</span>
         </p>
       </div>
+
+      {wantsListing(next) && (
+        <p className="bg-accent rounded-lg p-3 text-center text-sm">
+          {session?.user ? "Next, set up your professional listing." : "After verification, sign in with your new password to set up your listing."}
+        </p>
+      )}
 
       <div className="grid gap-3">
         <OtpInput

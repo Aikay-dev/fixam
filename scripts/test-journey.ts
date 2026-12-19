@@ -309,6 +309,26 @@ async function main() {
   // =====================================================================
   step(4, "ARTISAN — builds a profile with THREE trades");
   // =====================================================================
+  const guestSignup = await (await fetch(BASE + "/signup")).text();
+  check("signup offers both paths before the email field", guestSignup.includes("Hire someone") && guestSignup.indexOf("List my services") > 0 && guestSignup.indexOf("List my services") < guestSignup.indexOf('name="email"'));
+  const login = await (await fetch(BASE + "/login?next=%2Flist-your-services")).text();
+  check("login preserves listing intent", login.includes("Sign in and continue") && login.includes("/signup?next=%2Flist-your-services"));
+  // Dashboard and editor requests can arrive together on the first visit.
+  const firstVisits = await Promise.all(
+    Array.from({ length: 6 }, () =>
+      artisanSession.json<{ profile?: { id?: string } }>("/api/me/profile"),
+    ),
+  );
+  const firstProfileId = firstVisits[0].body.profile?.id;
+  check(
+    "concurrent first visits return the same profile",
+    Boolean(firstProfileId) &&
+      firstVisits.every(
+        ({ status, body }) => status === 200 && body.profile?.id === firstProfileId,
+      ),
+  );
+  const start = await (await artisanSession.fetch("/pro/profile")).text();
+  check("draft opens the guided editor", start.includes("Save and continue") && start.includes("About you") && !start.includes("Submit for review"));
   const basics = await artisanSession.patch("/api/me/profile", {
     basics: {
       displayName: ARTISAN.name,
@@ -364,6 +384,8 @@ async function main() {
   // =====================================================================
   step(5, "ARTISAN — submits for review");
   // =====================================================================
+  const resume = await (await artisanSession.fetch("/pro/profile")).text();
+  check("complete draft resumes at review", resume.includes("Review your listing") && resume.includes("Submit for review"));
   const submit = await artisanSession.post("/api/me/profile/submit", {});
   check("submitted", submit.status === 200);
   check(
@@ -398,6 +420,8 @@ async function main() {
   // =====================================================================
   step(6, "PUBLIC — unapproved profile is invisible");
   // =====================================================================
+  const pending = await (await artisanSession.fetch("/pro/profile")).text();
+  check("pending application has a clear status", pending.includes("Your listing is under review") && !pending.includes("Submit for review"));
   const hiddenProfile = await artisanSession.fetch(`/professionals/${slug}`);
   check("profile page 404s before approval", hiddenProfile.status === 404, `got ${hiddenProfile.status}`);
 
@@ -507,6 +531,12 @@ async function main() {
   // =====================================================================
   step(10, "CUSTOMER — the reveal gate");
   // =====================================================================
+  const home = await (await customerSession.fetch("/")).text();
+  check("signed-in header has a listing link", home.split("</header>")[0]!.includes("List your services"));
+  const account = await (await customerSession.fetch("/account")).text();
+  check("customer can list from account", account.includes("List your services"));
+  const setup = await (await customerSession.fetch("/list-your-services")).text();
+  check("setup action comes before explanatory text", setup.includes("Set up my professional profile") && setup.indexOf("Set up my professional profile") < setup.indexOf("What happens next"));
   const anonymous = await fetch(`${BASE}/api/artisans/${slug}/reveal`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

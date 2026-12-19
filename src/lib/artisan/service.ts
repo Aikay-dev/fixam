@@ -2,7 +2,7 @@ import "server-only";
 
 import type { HydratedDocument } from "mongoose";
 
-import { connectDB } from "@/lib/db";
+import { connectDB, mongoose } from "@/lib/db";
 import { generateArtisanSlug } from "@/lib/slug";
 import { ArtisanProfile, type ArtisanProfileDoc } from "@/models/artisan-profile";
 import { Category } from "@/models/category";
@@ -31,12 +31,22 @@ export async function getOrCreateProfile(
   // trade and area are known and can be baked into the URL for SEO.
   const slug = await generateArtisanSlug({ displayName });
 
-  return ArtisanProfile.create({
-    userId,
-    slug,
-    displayName,
-    status: "draft",
-  });
+  try {
+    return await ArtisanProfile.create({
+      userId,
+      slug,
+      displayName,
+      status: "draft",
+    });
+  } catch (error) {
+    // Two first visits can both miss the initial lookup. The unique userId
+    // index picks the winner. Only reuse a profile owned by this account.
+    if (error instanceof mongoose.mongo.MongoServerError && error.code === 11000) {
+      const created = await ArtisanProfile.findOne({ userId }).exec();
+      if (created) return created;
+    }
+    throw error;
+  }
 }
 
 /**

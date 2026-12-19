@@ -31,6 +31,25 @@ export default async function AccountPage() {
         <p className="text-muted-foreground text-sm">{user.email}</p>
       </div>
 
+      <Card className="border-primary/20 bg-accent/30">
+        <CardContent className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <Wrench className="text-primary mt-1 size-5 shrink-0" />
+            <div>
+              <h2 className="font-semibold">{isArtisan ? "Your professional listing" : "Do you offer a service?"}</h2>
+              <p className="text-muted-foreground text-sm">
+                {isArtisan ? "Edit your profile or check your application status." : "Create a free listing with this account."}
+              </p>
+            </div>
+          </div>
+          <Button asChild className="w-full sm:w-auto">
+            <Link href={isArtisan ? ROUTES.proProfile : ROUTES.listYourServices}>
+              {isArtisan ? "My listing" : "List your services"}
+            </Link>
+          </Button>
+        </CardContent>
+      </Card>
+
       <div className="grid gap-4 sm:grid-cols-2">
         <Card>
           <CardContent className="pt-6">
@@ -62,20 +81,6 @@ export default async function AccountPage() {
         </Card>
       </div>
 
-      {!isArtisan ? (
-        <Card className="border-primary/30">
-          <CardContent className="flex flex-wrap items-center gap-3 pt-6">
-            <Wrench className="text-primary size-5 shrink-0" />
-            <p className="min-w-0 flex-1 text-sm">
-              Do you work a trade yourself? List your services free — you can
-              add as many trades as you do.
-            </p>
-            <Button asChild variant="outline" size="sm">
-              <Link href={ROUTES.listYourServices}>List free</Link>
-            </Button>
-          </CardContent>
-        </Card>
-      ) : null}
     </div>
   );
 }

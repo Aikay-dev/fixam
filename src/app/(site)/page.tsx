@@ -9,6 +9,7 @@ import { TradeTiles } from "@/components/site/trade-tiles";
 import { Button } from "@/components/ui/button";
 import { liveCategoryCounts } from "@/lib/artisan/counts";
 import { searchArtisans } from "@/lib/artisan/search";
+import { getSessionUser } from "@/lib/auth/session";
 import { ROUTES, SITE } from "@/lib/constants";
 import { connectDB } from "@/lib/db";
 import { SITE_IMAGES } from "@/data/site-images";
@@ -58,7 +59,8 @@ const FEATURED_TRADES = [
 export default async function HomePage() {
   await connectDB();
 
-  const [allTrades, counts, featured, professionalGroups] = await Promise.all([
+  const [user, allTrades, counts, featured, professionalGroups] = await Promise.all([
+    getSessionUser(),
     Category.find({ isActive: true, parentId: { $ne: null } })
       .select("name slug parentId")
       .lean()
@@ -130,11 +132,18 @@ export default async function HomePage() {
 
           <p className="mt-5 max-w-xl text-lg text-white/85">
             Plumbers, electricians and carpenters. Lawyers, architects and web
-            designers. All with real reviews from people who hired them.
+            designers. Search by service and location.
           </p>
 
           <div className="mt-8 max-w-2xl">
             <HomeSearch />
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-white">
+            <span>{user?.roles.includes("artisan") ? "Offering services?" : "Want customers to find you?"}</span>
+            <Link href={ROUTES.listYourServices} className="font-semibold underline underline-offset-4">
+              {user?.roles.includes("artisan") ? "Manage your listing" : "List your services free"}
+            </Link>
           </div>
 
           <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/80">
