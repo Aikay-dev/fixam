@@ -13,7 +13,7 @@ The public brand is **Fixxam** and the canonical website is **https://fixxam.ng*
 - Filtered directory results are noindex, with crawlable links. Empty service categories remain noindex; empty location combinations remain 404. Private and authentication pages stay out of the sitemap.
 - Production robots permit the public `/professionals` directory. Preview/local builds have a noindex response header, even if a page overrides inherited robots metadata.
 - The sitemap uses the canonical domain and active locations, with no fabricated modification dates on static/service pages.
-- Former `fix-am.ng`, `www.fix-am.ng` and `www.fixxam.ng` hosts redirect paths and query strings to `fixxam.ng` with HTTP 308.
+- Former `fix-am.ng` and `www.fix-am.ng` hosts redirect paths and query strings to `fixxam.ng` with HTTP 308. Vercel controls redirects between the current apex and www domains; the application serves both so it cannot contradict the hosting redirect.
 - Existing first-party category descriptions in MongoDB are rebranded when read. Database documents were not rewritten.
 
 ## Production settings
@@ -37,7 +37,7 @@ The checked-in `.env.example` uses the production URL. For local development, se
 
 ## Domain and Search Console setup
 
-1. Connect `fixxam.ng` to the hosting project, enable HTTPS and make it the primary domain. Connect `www.fixxam.ng` so its redirect can run.
+1. Connect `fixxam.ng` and `www.fixxam.ng` to the hosting project and enable HTTPS. For the preferred `https://fixxam.ng` canonical URL, assign the apex to Production and configure the www-to-apex redirect in Vercel's domain settings. Keep apex/www redirect ownership in Vercel; do not add an opposite redirect in application code.
 2. If the team owns/used the former `fix-am.ng` domain, keep it and its `www` host connected to this deployment with working HTTPS so the application redirects are reachable.
 3. Verify `fixxam.ng` in Google Search Console using a DNS domain property, or set `GOOGLE_SITE_VERIFICATION` to the HTML verification content token for a URL-prefix property and rebuild.
 4. Submit `https://fixxam.ng/sitemap.xml`. Request indexing of the homepage and populated service/location pages.

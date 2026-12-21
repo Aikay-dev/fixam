@@ -293,7 +293,7 @@ async function main() {
     check(`brand asset serves: ${path}`, response.status === 200 && (response.headers.get("content-type") ?? "").startsWith("image/"));
   }
 
-  for (const host of ["fix-am.ng", "www.fix-am.ng", "www.fixxam.ng"]) {
+  for (const host of ["fix-am.ng", "www.fix-am.ng"]) {
     // Node's fetch replaces a custom Host header; use HTTP directly to test
     // the actual virtual-host redirect without changing local DNS.
     const get = new URL(BASE).protocol === "https:" ? httpsGet : httpGet;

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { unstable_getResponseFromNextConfig } from "next/experimental/testing/server";
 
 import nextConfig from "../next.config";
 import robots from "../src/app/robots";
@@ -88,11 +89,36 @@ test("structured data declares the new brand and preserves script-like review te
 test("former domains redirect every path permanently and the canonical host does not loop", async () => {
   const redirects = await nextConfig.redirects!();
   const domainRedirects = redirects.filter((rule) => rule.has?.some((item) => item.type === "host"));
-  assert.equal(domainRedirects.length, 3);
+  assert.equal(domainRedirects.length, 2);
   for (const rule of domainRedirects) {
     assert.equal(rule.source, "/:path*");
     assert.equal(rule.destination, "https://fixxam.ng/:path*");
     assert.equal(rule.permanent, true);
-    assert.ok(!rule.has?.some((item) => item.value === "fixxam.ng"));
+    assert.ok(!rule.has?.some((item) => ["fixxam.ng", "www.fixxam.ng"].includes(item.value ?? "")));
   }
+});
+
+test("current apex and www hosts have no application redirect", async () => {
+  for (const host of ["fixxam.ng", "www.fixxam.ng"]) {
+    for (const path of ["/", "/about?ref=rebrand", "/robots.txt"]) {
+      const response = await unstable_getResponseFromNextConfig({
+        url: `https://${host}${path}`,
+        nextConfig,
+      });
+      assert.equal(response.headers.get("location"), null, `${host}${path}`);
+      assert.equal(response.status, 200);
+    }
+  }
+});
+
+test("Vercel apex-to-www routing terminates without an app redirect back", async () => {
+  // Reproduce the live hosting rule that caused the outage. After Vercel's
+  // redirect, the application must serve www rather than return to the apex.
+  const platformDestination = new URL("https://www.fixxam.ng/about?ref=rebrand");
+  const response = await unstable_getResponseFromNextConfig({
+    url: platformDestination.toString(),
+    nextConfig,
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("location"), null);
 });

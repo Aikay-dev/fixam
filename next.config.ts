@@ -29,8 +29,10 @@ const nextConfig: NextConfig = {
     // The directory moved from /artisans to /professionals when Fixxam opened
     // up to lawyers, architects and developers. Preserve those bookmarks,
     // and send former brand hosts to the canonical domain with HTTP 308.
+    // Vercel owns apex/www routing. Redirecting www here can loop when
+    // the project's domain settings redirect the apex to www.
     return [
-      ...["fix-am.ng", "www.fix-am.ng", `www.${SITE.domain}`].map((host) => ({
+      ...["fix-am.ng", "www.fix-am.ng"].map((host) => ({
         source: "/:path*",
         has: [{ type: "host" as const, value: host }],
         destination: `${SITE.url}/:path*`,
