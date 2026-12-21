@@ -21,7 +21,7 @@ export default function ArtisanProfileSubmitted({
       <Section style={infoPanel}>
         <Text style={{ ...text.small, margin: 0 }}>
           <strong>Why we review:</strong> it&apos;s what stops fake listings
-          getting onto Fixam. Customers trust the professionals here because
+          getting onto Fixxam. Customers trust the professionals here because
           somebody actually looked — and that trust is what brings you work.
         </Text>
       </Section>

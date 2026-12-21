@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import {
   BadgeCheck,
   Lock,
@@ -14,12 +15,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ROUTES, SITE } from "@/lib/constants";
 
-export const metadata: Metadata = {
-  title: "How Fixam works",
+export const metadata: Metadata = pageMetadata({
+  title: "How Fixxam works",
   description:
     "Browse vetted professionals, check real reviews, and contact them directly on WhatsApp. Free for customers, free for professionals.",
-  alternates: { canonical: "/how-it-works" },
-};
+  path: "/how-it-works",
+});
 
 function Step({
   number,
@@ -93,7 +94,7 @@ export default function HowItWorksPage() {
         <Step number={4} icon={<MessageCircle className="size-5" />} title="Contact them directly">
           You get their phone number and a WhatsApp link. You talk to them
           yourself, agree the price yourself, and pay them yourself.{" "}
-          <strong>Fixam never handles your money</strong> and never takes a
+          <strong>Fixxam never handles your money</strong> and never takes a
           cut of what you pay.
         </Step>
 
@@ -187,7 +188,7 @@ export default function HowItWorksPage() {
       {/* Honest bit */}
       <section className="mt-16 border-t pt-12">
         <h2 className="text-xl font-bold tracking-tight">
-          What Fixam does not do
+          What Fixxam does not do
         </h2>
         <ul className="text-muted-foreground mt-4 grid gap-3 text-sm">
           <li>

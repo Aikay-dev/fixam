@@ -77,7 +77,7 @@ export function LoginForm({
         <p className="text-muted-foreground text-sm">
           {wantsListing(next)
             ? "Sign in to continue setting up your professional listing."
-            : "Sign in to your Fixam account."}
+            : "Sign in to your Fixxam account."}
         </p>
       </div>
 
@@ -173,7 +173,7 @@ export function LoginForm({
       </form>
 
       <p className="text-muted-foreground text-center text-sm">
-        New to Fixam?{" "}
+        New to Fixxam?{" "}
         <Link
           href={authLink(ROUTES.signup, next)}
           className="text-foreground font-medium underline"

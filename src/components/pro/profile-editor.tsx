@@ -362,7 +362,7 @@ export function ProfileEditor({
           <Progress value={Math.min(step + 1, 5) * 20} />
           <p className="text-muted-foreground text-sm">
             {step === 4
-              ? "Check your saved details before sending them to Fixam."
+              ? "Check your saved details before sending them to Fixxam."
               : step > 4
                 ? "Save to include these changes. Back returns to your saved details."
                 : "Save each step as you go. You can finish later from My listing."}
@@ -382,7 +382,7 @@ export function ProfileEditor({
               ? "Saved changes appear on your public profile."
               : profile.status === "pending_review"
                 ? "We’ll email you when we’ve reviewed it, usually within a day or two. You don’t need to submit it again."
-                : "Contact Fixam support for help."}
+                : "Contact Fixxam support for help."}
           </p>
           <Link className="text-sm font-semibold underline" href="/pro">
             Go to dashboard
@@ -857,7 +857,7 @@ export function ProfileEditor({
               </Button>
             </div>
             <p className="text-muted-foreground text-sm">
-              Fixam will check your listing before it goes public. We’ll email
+              Fixxam will check your listing before it goes public. We’ll email
               you the decision.
             </p>
             <Button

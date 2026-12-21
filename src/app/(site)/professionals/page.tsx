@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { SearchX } from "lucide-react";
 import Link from "next/link";
 
@@ -11,12 +12,21 @@ import { connectDB } from "@/lib/db";
 import { Category } from "@/models/category";
 import { Lga, State } from "@/models/location";
 
-export const metadata: Metadata = {
+const directoryMetadata: Metadata = pageMetadata({
   title: "Find a trusted professional near you",
   description:
     "Browse vetted plumbers, electricians, carpenters, AC technicians and more across Nigeria. Real reviews, real photos of past work, and free contact.",
-  alternates: { canonical: "/professionals" },
-};
+  path: "/professionals",
+});
+
+export async function generateMetadata({ searchParams }: PageProps<"/professionals">): Promise<Metadata> {
+  const params = await searchParams;
+  const isFiltered = Object.keys(params).some((key) => params[key] !== undefined);
+  return {
+    ...directoryMetadata,
+    ...(isFiltered ? { robots: { index: false, follow: true } } : {}),
+  };
+}
 
 function first(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
@@ -161,7 +171,7 @@ export default async function DirectoryPage(props: PageProps<"/professionals">) 
           <p className="text-muted-foreground mx-auto mt-1 max-w-sm text-sm text-balance">
             {q || categoryId || stateId
               ? "Try widening your search — fewer filters, or a nearby area."
-              : "Fixam is just getting started. Professionals are being added and reviewed now."}
+              : "Fixxam is just getting started. Professionals are being added and reviewed now."}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             {q || categoryId || stateId ? (

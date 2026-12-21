@@ -64,7 +64,7 @@ export function ArtisanCard({
             {professional.isVerified ? (
               <BadgeCheck
                 className="mt-0.5 size-4 shrink-0 text-emerald-600"
-                aria-label="Verified by Fixam"
+                aria-label="Verified by Fixxam"
               />
             ) : null}
           </div>

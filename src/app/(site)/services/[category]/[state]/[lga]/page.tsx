@@ -10,7 +10,7 @@ import {
   scopeLocationLabel,
   scopePath,
 } from "@/lib/artisan/service-pages";
-import { clientEnv } from "@/lib/env";
+import { absoluteUrl, pageMetadata, serializeJsonLd } from "@/lib/seo";
 
 type Props = PageProps<"/services/[category]/[state]/[lga]">;
 
@@ -21,15 +21,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!scope) return { title: "Not found" };
 
   // "Plumbers in Lekki, Lagos" — as close as possible to what someone types.
-  // No "| Fixam" suffix here: the root layout's title template appends it,
-  // and including it again produces "... | Fixam | Fixam".
+  // No "| Fixxam" suffix here: the root layout's title template appends it,
+  // and including it again produces "... | Fixxam | Fixxam".
   const title = `${scope.category.name}s in ${scope.lga!.name}, ${scope.state!.name}`;
 
   return {
-    title,
-    description: `Trusted ${scope.category.name.toLowerCase()}s in ${scope.lga!.name}. See ratings, photos of finished work, and contact them directly — free.`,
-    alternates: { canonical: scopePath(scope) },
-    openGraph: { title, type: "website" },
+    ...pageMetadata({
+      title,
+      description: `Trusted ${scope.category.name.toLowerCase()}s in ${scope.lga!.name}. See ratings, photos of finished work, and contact them directly — free.`,
+      path: scopePath(scope),
+    }),
   };
 }
 
@@ -60,7 +61,7 @@ export default async function CategoryLgaPage({ params }: Props) {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
     name: `${scope.category.name}s in ${scope.lga.name}`,
-    url: `${clientEnv.NEXT_PUBLIC_SITE_URL}${scopePath(scope)}`,
+    url: absoluteUrl(scopePath(scope)),
     about: { "@type": "Service", serviceType: scope.category.name },
     spatialCoverage: {
       "@type": "AdministrativeArea",
@@ -77,7 +78,7 @@ export default async function CategoryLgaPage({ params }: Props) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
       <ServiceLanding
         scope={scope}

@@ -62,7 +62,7 @@ export function ServiceEmpty({
         </BreadcrumbList>
       </Breadcrumb>
 
-      <h1 className="text-3xl font-bold tracking-tight">{trade}s on Fixam</h1>
+      <h1 className="text-3xl font-bold tracking-tight">{trade}s on Fixxam</h1>
 
       {scope.category.description ? (
         <p className="text-muted-foreground mt-2">
@@ -76,7 +76,7 @@ export function ServiceEmpty({
           No {trade.toLowerCase()}s listed here yet
         </h2>
         <p className="text-muted-foreground mx-auto mt-1 max-w-md text-sm text-balance">
-          Fixam is new and growing. Nobody has listed under this trade yet —
+          Fixxam is new and growing. Nobody has listed under this trade yet —
           which means whoever does will be the first name customers see.
         </p>
 
@@ -120,7 +120,7 @@ export function ServiceEmpty({
 
       <p className="text-muted-foreground mt-10 flex items-center gap-1.5 text-sm">
         <MapPin className="size-3.5" />
-        Fixam covers all of Nigeria, starting with Lagos, Abuja and Port
+        Fixxam covers all of Nigeria, starting with Lagos, Abuja and Port
         Harcourt.
       </p>
     </main>

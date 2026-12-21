@@ -8,7 +8,7 @@ import { features } from "@/lib/env";
 
 export const metadata: Metadata = {
   title: "Sign in",
-  description: "Sign in to your Fixam account.",
+  description: "Sign in to your Fixxam account.",
   robots: { index: false, follow: true },
 };
 

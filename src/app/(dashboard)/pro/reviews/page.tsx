@@ -97,7 +97,7 @@ export default async function ProReviewsPage() {
                   </span>
                   {review.status !== "published" ? (
                     <span className="bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-xs font-medium">
-                      {review.status === "hidden" ? "Hidden by Fixam" : "Awaiting review"}
+                      {review.status === "hidden" ? "Hidden by Fixxam" : "Awaiting review"}
                     </span>
                   ) : null}
                 </div>

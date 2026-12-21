@@ -12,18 +12,18 @@ import { searchArtisans } from "@/lib/artisan/search";
 import { getSessionUser } from "@/lib/auth/session";
 import { ROUTES, SITE } from "@/lib/constants";
 import { connectDB } from "@/lib/db";
+import { pageMetadata, serializeJsonLd, websiteJsonLd } from "@/lib/seo";
 import { SITE_IMAGES } from "@/data/site-images";
 import { Category } from "@/models/category";
 
 export const metadata: Metadata = {
-  // `absolute` opts out of the root layout's "%s | Fixam" template, which
-  // would otherwise render "Fixam — ... | Fixam" on the one page whose title
+  ...pageMetadata({ title: "Find Trusted Artisans & Professionals in Nigeria", description: SITE.description, path: "/" }),
+  // `absolute` opts out of the root layout's "%s | Fixxam" template, which
+  // would otherwise render "Fixxam — ... | Fixxam" on the one page whose title
   // already leads with the brand.
   title: {
-    absolute: "Fixam — Find Trusted Artisans & Professionals in Nigeria",
+    absolute: "Fixxam — Find Trusted Artisans & Professionals in Nigeria",
   },
-  description: SITE.description,
-  alternates: { canonical: "/" },
 };
 
 /**
@@ -107,6 +107,7 @@ export default async function HomePage() {
 
   return (
     <main>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(websiteJsonLd()) }} />
       {/* ── Hero ──────────────────────────────────────────────────────── */}
       <section className="relative isolate min-h-[560px] overflow-hidden sm:min-h-[640px]">
         <Image
@@ -131,7 +132,8 @@ export default async function HomePage() {
           </h1>
 
           <p className="mt-5 max-w-xl text-lg text-white/85">
-            Plumbers, electricians and carpenters. Lawyers, architects and web
+            Find trusted artisans and professionals across Nigeria: plumbers,
+            electricians, carpenters, lawyers, architects and web
             designers. Search by service and location.
           </p>
 
@@ -200,7 +202,7 @@ export default async function HomePage() {
           <div className="mt-12 border-t pt-8">
             <h3 className="text-lg font-bold">Not just trades</h3>
             <p className="text-muted-foreground mt-1 max-w-xl text-sm">
-              Fixam covers the professionals you hire the same way you hire a
+              Fixxam covers the professionals you hire the same way you hire a
               plumber — you find someone nearby, check who has used them, and
               call.
             </p>
@@ -242,7 +244,7 @@ export default async function HomePage() {
               {
                 n: "3",
                 title: "Message them yourself",
-                body: "Sign up free, get their number, talk on WhatsApp. You agree the price directly — Fixam never touches your money.",
+                body: "Sign up free, get their number, talk on WhatsApp. You agree the price directly — Fixxam never touches your money.",
               },
             ].map((step) => (
               <li key={step.n} className="border-t border-white/20 pt-5">
@@ -265,7 +267,7 @@ export default async function HomePage() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-                Professionals on Fixam
+                Professionals on Fixxam
               </h2>
               <p className="text-muted-foreground mt-1 flex items-center gap-1.5">
                 <Star className="size-4 fill-amber-400 text-amber-400" />

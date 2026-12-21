@@ -25,7 +25,7 @@ export default function ArtisanProfileRejected({
   editUrl,
 }: ArtisanProfileRejectedProps) {
   return (
-    <EmailLayout preview="Your Fixam profile needs a small change before it goes live.">
+    <EmailLayout preview="Your Fixxam profile needs a small change before it goes live.">
       <Text style={text.heading}>Almost there — one change needed</Text>
 
       <Text style={text.paragraph}>
@@ -63,5 +63,5 @@ ArtisanProfileRejected.PreviewProps = {
   name: "Emeka",
   reason:
     "Your photos show finished work but we couldn't see a clear photo of you. Customers contact people, not logos — please add one.",
-  editUrl: "https://fix-am.ng/pro/profile",
+  editUrl: "https://fixxam.ng/pro/profile",
 } satisfies ArtisanProfileRejectedProps;

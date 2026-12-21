@@ -19,7 +19,7 @@ export default function ArtisanProfileApproved({
   dashboardUrl,
 }: ArtisanProfileApprovedProps) {
   return (
-    <EmailLayout preview="You're live on Fixam — customers can find you now.">
+    <EmailLayout preview="You're live on Fixxam — customers can find you now.">
       <Text style={text.heading}>You&apos;re live 🎉</Text>
 
       <Text style={text.paragraph}>
@@ -45,7 +45,7 @@ export default function ArtisanProfileApproved({
       </Section>
 
       <Text style={text.paragraph}>
-        After a job, ask your customer to leave you a review on Fixam. Reviews
+        After a job, ask your customer to leave you a review on Fixxam. Reviews
         are the single biggest thing that moves you up the list, and only real
         customers who took your number can leave one.
       </Text>
@@ -63,6 +63,6 @@ export default function ArtisanProfileApproved({
 
 ArtisanProfileApproved.PreviewProps = {
   name: "Emeka",
-  profileUrl: "https://fix-am.ng/professionals/emeka-okafor-plumber-lekki-a4f2",
-  dashboardUrl: "https://fix-am.ng/pro",
+  profileUrl: "https://fixxam.ng/professionals/emeka-okafor-plumber-lekki-a4f2",
+  dashboardUrl: "https://fixxam.ng/pro",
 } satisfies ArtisanProfileApprovedProps;

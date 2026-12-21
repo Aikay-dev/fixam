@@ -24,7 +24,7 @@ import { User } from "@/models/user";
  * The gate is the lead, not the rating. To leave a review you must hold a
  * Lead for this professional — which means a verified account actually
  * revealed their number — and each lead yields exactly one review. That is
- * what separates Fixam's reviews from every directory where anyone can rate
+ * what separates Fixxam's reviews from every directory where anyone can rate
  * anyone: a competitor cannot review you without first appearing in your
  * leads list under their own verified account.
  *

@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { ROUTES, SITE } from "@/lib/constants";
 
-export const metadata: Metadata = {
-  title: "About Fixam",
+export const metadata: Metadata = pageMetadata({
+  title: "About Fixxam",
   description:
     "Why we built Nigeria's marketplace for artisans and professionals, and how it stays honest.",
-  alternates: { canonical: "/about" },
-};
+  path: "/about",
+});
 
 export default function AboutPage() {
   return (
@@ -32,7 +33,7 @@ export default function AboutPage() {
         </p>
 
         <p className="text-foreground font-medium">
-          That&apos;s the only problem Fixam exists to solve: making trust
+          That&apos;s the only problem Fixxam exists to solve: making trust
           visible before you commit.
         </p>
 
@@ -47,7 +48,7 @@ export default function AboutPage() {
 
         <p>
           For professionals, the deal is simple. Skilled people lose income during
-          quiet periods purely because nobody nearby knows they exist. Fixam is
+          quiet periods purely because nobody nearby knows they exist. Fixxam is
           free for them — no joining fee, no commission, nothing when a
           customer makes contact.
         </p>

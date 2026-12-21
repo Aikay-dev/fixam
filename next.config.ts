@@ -1,4 +1,6 @@
 import type { NextConfig } from "next";
+import { SITE } from "./src/lib/constants";
+import { isIndexableDeployment } from "./src/lib/seo";
 
 const nextConfig: NextConfig = {
   images: {
@@ -24,12 +26,16 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["mongoose", "@napi-rs/snappy"],
 
   async redirects() {
-    // The directory moved from /artisans to /professionals when Fixam opened
-    // up to lawyers, architects and developers. Nothing is deployed yet, so
-    // there is no live traffic to rescue — these exist because the old paths
-    // are already in commit history, seeded demo data and anything anyone
-    // bookmarked while testing, and a 301 costs nothing.
+    // The directory moved from /artisans to /professionals when Fixxam opened
+    // up to lawyers, architects and developers. Preserve those bookmarks,
+    // and send former brand hosts to the canonical domain with HTTP 308.
     return [
+      ...["fix-am.ng", "www.fix-am.ng", `www.${SITE.domain}`].map((host) => ({
+        source: "/:path*",
+        has: [{ type: "host" as const, value: host }],
+        destination: `${SITE.url}/:path*`,
+        permanent: true,
+      })),
       { source: "/artisans", destination: "/professionals", permanent: true },
       {
         source: "/artisans/:slug",
@@ -54,6 +60,9 @@ const nextConfig: NextConfig = {
       {
         source: "/:path*",
         headers: [
+          ...(!isIndexableDeployment()
+            ? [{ key: "X-Robots-Tag", value: "noindex, nofollow" }]
+            : []),
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Frame-Options", value: "DENY" },

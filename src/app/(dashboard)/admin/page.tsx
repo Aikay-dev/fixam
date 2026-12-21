@@ -130,7 +130,7 @@ export default async function AdminOverviewPage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Overview</h1>
         <p className="text-muted-foreground text-sm">
-          How Fixam is doing this week.
+          How Fixxam is doing this week.
         </p>
       </div>
 

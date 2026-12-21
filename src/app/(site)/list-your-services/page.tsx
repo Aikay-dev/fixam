@@ -58,7 +58,7 @@ export default async function BecomeAnArtisanPage() {
   return (
     <main className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
       <h1 className="text-3xl font-bold tracking-tight">
-        List your services on Fixam
+        List your services on Fixxam
       </h1>
       <p className="text-muted-foreground mt-2">
         You&apos;re signed in as{" "}

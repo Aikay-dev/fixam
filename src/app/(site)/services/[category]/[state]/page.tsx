@@ -10,7 +10,7 @@ import {
   scopeLocationLabel,
   scopePath,
 } from "@/lib/artisan/service-pages";
-import { clientEnv } from "@/lib/env";
+import { absoluteUrl, pageMetadata, serializeJsonLd } from "@/lib/seo";
 
 type Props = PageProps<"/services/[category]/[state]">;
 
@@ -20,14 +20,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (!scope) return { title: "Not found" };
 
-  // The root layout's title template appends "| Fixam" — don't repeat it.
+  // The root layout's title template appends "| Fixxam" — don't repeat it.
   const title = `${scope.category.name}s in ${scope.state!.name}`;
 
   return {
-    title,
-    description: `Find trusted ${scope.category.name.toLowerCase()}s in ${scope.state!.name}. Compare ratings, see photos of past work, and contact them free.`,
-    alternates: { canonical: scopePath(scope) },
-    openGraph: { title, type: "website" },
+    ...pageMetadata({
+      title,
+      description: `Find trusted ${scope.category.name.toLowerCase()}s in ${scope.state!.name}. Compare ratings, see photos of past work, and contact them free.`,
+      path: scopePath(scope),
+    }),
   };
 }
 
@@ -57,7 +58,7 @@ export default async function CategoryStatePage({ params }: Props) {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
     name: `${scope.category.name}s in ${scope.state.name}`,
-    url: `${clientEnv.NEXT_PUBLIC_SITE_URL}${scopePath(scope)}`,
+    url: absoluteUrl(scopePath(scope)),
     about: { "@type": "Service", serviceType: scope.category.name },
     spatialCoverage: {
       "@type": "AdministrativeArea",
@@ -70,7 +71,7 @@ export default async function CategoryStatePage({ params }: Props) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
       <ServiceLanding
         scope={scope}

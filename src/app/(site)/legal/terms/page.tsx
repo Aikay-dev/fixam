@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 
 import { SITE } from "@/lib/constants";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Terms of use",
   description: `The terms that apply when you use ${SITE.name}.`,
-  alternates: { canonical: "/legal/terms" },
-};
+  path: "/legal/terms",
+});
 
 /**
  * Plain-language terms.
@@ -25,7 +26,7 @@ export default function TermsPage() {
       <div className="prose-sm text-muted-foreground mt-8 grid gap-6 leading-relaxed">
         <section>
           <h2 className="text-foreground text-lg font-semibold">
-            1. What Fixam is
+            1. What Fixxam is
           </h2>
           <p className="mt-2">
             {SITE.name} is a directory that helps people in Nigeria find
@@ -41,7 +42,7 @@ export default function TermsPage() {
           </h2>
           <p className="mt-2">
             All payment for a job happens directly between you and the professional.
-            Fixam never holds, processes or escrows your money and takes no
+            Fixxam never holds, processes or escrows your money and takes no
             commission. Because of that we cannot refund you for work, and any
             dispute about money or workmanship is between you and the professional.
             We strongly recommend agreeing the price in writing before work
@@ -99,7 +100,7 @@ export default function TermsPage() {
             We check that professionals are real and reachable and we show you what
             previous customers said. We do not guarantee the quality, safety,
             timeliness or legality of any work, and we are not liable for loss
-            arising from a job arranged through Fixam. Choosing who to hire
+            arising from a job arranged through Fixxam. Choosing who to hire
             remains your decision.
           </p>
         </section>

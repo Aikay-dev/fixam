@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata, serializeJsonLd } from "@/lib/seo";
 import Link from "next/link";
 
 import {
@@ -8,18 +9,17 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { ROUTES, SITE } from "@/lib/constants";
-import { clientEnv } from "@/lib/env";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Frequently asked questions",
   description:
-    "How Fixam works, what it costs, why you need an account to see a phone number, and how reviews are kept honest.",
-  alternates: { canonical: "/faq" },
-};
+    "How Fixxam works, what it costs, why you need an account to see a phone number, and how reviews are kept honest.",
+  path: "/faq",
+});
 
 const FAQS: { q: string; a: string }[] = [
   {
-    q: "Is Fixam free?",
+    q: "Is Fixxam free?",
     a: "Yes. It is free for customers to browse and contact professionals, and free for professionals to list. There is no joining fee, no monthly charge and no commission on any job.",
   },
   {
@@ -27,8 +27,8 @@ const FAQS: { q: string; a: string }[] = [
     a: "Two reasons. It stops professionals' numbers being scraped and sold, and it means the people who contact them are real. Professionals get far fewer wasted calls, so the ones you make are more likely to be answered. Creating an account is free and takes a minute.",
   },
   {
-    q: "Does Fixam handle my payment?",
-    a: "No. You pay the professional directly, on whatever terms you agree between you. Fixam never holds your money and never takes a cut. Agree the price before work starts — that single habit prevents most disputes.",
+    q: "Does Fixxam handle my payment?",
+    a: "No. You pay the professional directly, on whatever terms you agree between you. Fixxam never holds your money and never takes a cut. Agree the price before work starts — that single habit prevents most disputes.",
   },
   {
     q: "What does the verified badge mean?",
@@ -48,14 +48,14 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: "What if a professional does bad work?",
-    a: "Leave an honest review — it's the most useful thing you can do for the next customer. You can also report a profile, and our team will look into it. Fixam checks that professionals are real and reachable, but we don't guarantee the work itself.",
+    a: "Leave an honest review — it's the most useful thing you can do for the next customer. You can also report a profile, and our team will look into it. Fixxam checks that professionals are real and reachable, but we don't guarantee the work itself.",
   },
   {
-    q: "Which cities does Fixam cover?",
+    q: "Which cities does Fixxam cover?",
     a: "Professionals can register anywhere in Nigeria. We're focusing on Lagos first, with Abuja and Port Harcourt next, so those areas have the most professionals right now.",
   },
   {
-    q: "Will Fixam ever charge professionals?",
+    q: "Will Fixxam ever charge professionals?",
     a: "Not while we're growing. If we do introduce charges later, it would be a small fee for professionals to unlock a customer enquiry — never a charge to customers, and never a commission on your work. Professionals would be told well in advance.",
   },
 ];
@@ -77,7 +77,7 @@ export default function FaqPage() {
     <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
 
       <h1 className="text-3xl font-bold tracking-tight">
@@ -124,12 +124,10 @@ export default function FaqPage() {
           Find a professional
         </Link>
         <Link href="/how-it-works" className="text-primary text-sm underline">
-          How Fixam works
+          How Fixxam works
         </Link>
       </div>
 
-      {/* Referenced so the canonical URL stays in one place. */}
-      <link rel="canonical" href={`${clientEnv.NEXT_PUBLIC_SITE_URL}/faq`} />
     </main>
   );
 }

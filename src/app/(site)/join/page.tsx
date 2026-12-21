@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { Check } from "lucide-react";
 import Link from "next/link";
 
@@ -8,12 +9,12 @@ import { ROUTES } from "@/lib/constants";
 import { connectDB } from "@/lib/db";
 import { Category } from "@/models/category";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "List your services free",
   description:
-    "Join Fixam as an artisan or professional. No joining fee, no commission, no charge when a customer contacts you. List every service you offer.",
-  alternates: { canonical: "/join" },
-};
+    "Join Fixxam as an artisan or professional. No joining fee, no commission, no charge when a customer contacts you. List every service you offer.",
+  path: "/join",
+});
 
 export default async function JoinPage() {
   await connectDB();
@@ -33,7 +34,7 @@ export default async function JoinPage() {
             Customers are looking for you right now
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-balance text-white/80">
-            List your services on Fixam and let people near you find you.
+            List your services on Fixxam and let people near you find you.
             It&apos;s free — and it stays free while we grow.
           </p>
           <Button

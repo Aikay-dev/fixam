@@ -34,7 +34,7 @@ import { Lga } from "@/models/location";
 import { User } from "@/models/user";
 
 /**
- * ⭐ The reveal endpoint. The single controlled moment on Fixam.
+ * ⭐ The reveal endpoint. The single controlled moment on Fixxam.
  *
  * This is the ONLY route in the application permitted to read
  * ArtisanProfile.phone / .whatsapp. Every other read path goes through
@@ -154,7 +154,7 @@ export async function POST(
       whatsappLink: whatsapp
         ? toWhatsAppLink(
             whatsapp,
-            `Hi ${artisan.displayName.split(" ")[0]}, I found you on Fixam and I'd like to hire you.`,
+            `Hi ${artisan.displayName.split(" ")[0]}, I found you on Fixxam and I'd like to hire you.`,
           )
         : null,
       alreadyRevealed: isDuplicate,

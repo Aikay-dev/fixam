@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { HelpCircle, Mail, ShieldAlert, Wrench } from "lucide-react";
 import Link from "next/link";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { ROUTES, SITE } from "@/lib/constants";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Contact us",
   description: `Get in touch with the ${SITE.name} team.`,
-  alternates: { canonical: "/contact" },
-};
+  path: "/contact",
+});
 
 export default function ContactPage() {
   return (
@@ -49,7 +50,7 @@ export default function ContactPage() {
           {
             icon: <HelpCircle className="size-4" />,
             title: "General questions",
-            body: "How Fixam works, what it costs, why an account is needed.",
+            body: "How Fixxam works, what it costs, why an account is needed.",
             href: "/faq",
             label: "Read the FAQ",
           },
@@ -89,7 +90,7 @@ export default function ContactPage() {
       </div>
 
       <p className="text-muted-foreground mt-8 text-sm">
-        A note on payments: Fixam never handles money for a job, so we
+        A note on payments: Fixxam never handles money for a job, so we
         can&apos;t issue refunds. If you paid a professional directly and
         something went wrong, tell us — we&apos;ll investigate the profile and
         act on it — but the payment itself is between you and them.

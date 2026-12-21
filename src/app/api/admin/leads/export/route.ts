@@ -101,7 +101,7 @@ export async function GET() {
     return new Response(csv, {
       headers: {
         "Content-Type": "text/csv; charset=utf-8",
-        "Content-Disposition": `attachment; filename="fixam-leads-${date}.csv"`,
+        "Content-Disposition": `attachment; filename="fixxam-leads-${date}.csv"`,
         "Cache-Control": "no-store",
       },
     });

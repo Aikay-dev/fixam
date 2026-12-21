@@ -43,7 +43,7 @@ type AnyReview = {
 /** "Chidi Okonkwo" -> "Chidi O." ; a single name is left as-is. */
 export function displayAuthorName(fullName: string | null | undefined): string {
   const name = (fullName ?? "").trim();
-  if (!name) return "A Fixam customer";
+  if (!name) return "A Fixxam customer";
 
   const parts = name.split(/\s+/);
   if (parts.length === 1) return parts[0]!;

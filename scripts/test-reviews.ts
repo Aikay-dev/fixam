@@ -1,7 +1,7 @@
 /**
  * Regression test for the review trust layer.
  *
- * The whole pitch rests on one claim: a review on Fixam came from someone who
+ * The whole pitch rests on one claim: a review on Fixxam came from someone who
  * actually hired the person. Three rules enforce it, and all three are tested
  * here because each one is the kind of thing that breaks silently:
  *

@@ -17,7 +17,7 @@ import type { ReactNode } from "react";
 import { clientEnv } from "@/lib/env";
 
 /**
- * Shared shell for every Fixam email.
+ * Shared shell for every Fixxam email.
  *
  * Table-free, inline-styled, single column, ~600px — the combination that
  * survives Gmail on Android, which is where most of these get read.
@@ -121,7 +121,7 @@ export function EmailLayout({
                 />
               </Column>
               <Column>
-                <Text style={styles.wordmark}>Fixam</Text>
+                <Text style={styles.wordmark}>Fixxam</Text>
                 <Text style={styles.tagline}>Get am done. Fix am fast.</Text>
               </Column>
             </Row>
@@ -143,11 +143,11 @@ export function EmailLayout({
                 paddingTop: footerNote ? 0 : "16px",
               }}
             >
-              Fixam — Nigeria&apos;s marketplace for trusted artisans and
+              Fixxam — Nigeria&apos;s marketplace for trusted artisans and
               professionals. Free for customers, free to list.
             </Text>
             <Text style={styles.footerText}>
-              &copy; {year} Fixam ·{" "}
+              &copy; {year} Fixxam ·{" "}
               <Link href={`${site}/legal/privacy`} style={styles.link}>
                 Privacy
               </Link>{" "}

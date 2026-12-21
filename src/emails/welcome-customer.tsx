@@ -16,7 +16,7 @@ export default function WelcomeCustomer({
       <Text style={text.heading}>You&apos;re in{name ? `, ${name}` : ""} 🎉</Text>
 
       <Text style={text.paragraph}>
-        Your Fixam account is verified. You can now browse vetted professionals near
+        Your Fixxam account is verified. You can now browse vetted professionals near
         you, read real reviews from other customers, and connect with anyone you
         pick — directly on WhatsApp.
       </Text>
@@ -43,5 +43,5 @@ export default function WelcomeCustomer({
 
 WelcomeCustomer.PreviewProps = {
   name: "Chidi",
-  browseUrl: "https://fix-am.ng/professionals",
+  browseUrl: "https://fixxam.ng/professionals",
 } satisfies WelcomeCustomerProps;

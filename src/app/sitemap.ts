@@ -1,8 +1,7 @@
 import type { MetadataRoute } from "next";
 
-import { PUBLIC_ARTISAN_STATUS, ROUTES } from "@/lib/constants";
+import { PUBLIC_ARTISAN_STATUS, ROUTES, SITE as SITE_CONFIG } from "@/lib/constants";
 import { connectDB } from "@/lib/db";
-import { clientEnv } from "@/lib/env";
 import { ArtisanProfile } from "@/models/artisan-profile";
 import { Category } from "@/models/category";
 import { Lga, State } from "@/models/location";
@@ -17,7 +16,7 @@ import { Lga, State } from "@/models/location";
  * ends.
  */
 
-const SITE = clientEnv.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
+const SITE = SITE_CONFIG.url;
 
 // Revalidate hourly: new professionals get approved through the day, and a stale
 // sitemap delays them being indexed.
@@ -27,15 +26,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
 
   const staticPages: MetadataRoute.Sitemap = [
-    { url: `${SITE}/`, lastModified: now, changeFrequency: "daily", priority: 1 },
-    { url: `${SITE}${ROUTES.directory}`, lastModified: now, changeFrequency: "daily", priority: 0.9 },
-    { url: `${SITE}/how-it-works`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
-    { url: `${SITE}/join`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
-    { url: `${SITE}/faq`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
-    { url: `${SITE}/about`, lastModified: now, changeFrequency: "yearly", priority: 0.4 },
-    { url: `${SITE}/contact`, lastModified: now, changeFrequency: "yearly", priority: 0.4 },
-    { url: `${SITE}/legal/terms`, lastModified: now, changeFrequency: "yearly", priority: 0.2 },
-    { url: `${SITE}/legal/privacy`, lastModified: now, changeFrequency: "yearly", priority: 0.2 },
+    { url: `${SITE}/`, changeFrequency: "daily", priority: 1 },
+    { url: `${SITE}${ROUTES.directory}`, changeFrequency: "daily", priority: 0.9 },
+    { url: `${SITE}/how-it-works`, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${SITE}/join`, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${SITE}/faq`, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${SITE}/about`, changeFrequency: "yearly", priority: 0.4 },
+    { url: `${SITE}/contact`, changeFrequency: "yearly", priority: 0.4 },
+    { url: `${SITE}/legal/terms`, changeFrequency: "yearly", priority: 0.2 },
+    { url: `${SITE}/legal/privacy`, changeFrequency: "yearly", priority: 0.2 },
   ];
 
   try {
@@ -81,8 +80,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         .select("slug")
         .lean()
         .exec(),
-      State.find().select("slug").lean().exec(),
-      Lga.find().select("slug").lean().exec(),
+      State.find({ isActive: true }).select("slug").lean().exec(),
+      Lga.find({ isActive: true }).select("slug").lean().exec(),
     ]);
 
     const categorySlug = new Map(categories.map((c) => [String(c._id), c.slug]));
@@ -109,7 +108,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     const servicePages: MetadataRoute.Sitemap = [...servicePaths].map((path) => ({
       url: `${SITE}${path}`,
-      lastModified: now,
       changeFrequency: "weekly" as const,
       // Deeper pages are more specific and convert better, but there are far
       // more of them; keep the national pages slightly higher.

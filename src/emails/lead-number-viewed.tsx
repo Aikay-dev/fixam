@@ -16,7 +16,7 @@ export type LeadNumberViewedProps = {
 };
 
 /**
- * The most important email Fixam sends.
+ * The most important email Fixxam sends.
  *
  * It tells a professional a real person chose them, and it quietly builds the
  * case for Stage Two: every one of these is a lead they received for free.
@@ -38,7 +38,7 @@ export default function LeadNumberViewed({
 
       <Text style={text.paragraph}>
         Hi {artisanName.split(" ")[0]}, <strong>{customerFirstName}</strong>
-        {where} just looked up your number on Fixam for{" "}
+        {where} just looked up your number on Fixxam for{" "}
         <strong>{categoryName}</strong>.
       </Text>
 
@@ -60,7 +60,7 @@ export default function LeadNumberViewed({
       </Section>
 
       <Text style={text.small}>
-        This lead cost you nothing. Fixam is free for professionals — no joining
+        This lead cost you nothing. Fixxam is free for professionals — no joining
         fee, no commission, no charge per customer.
       </Text>
     </EmailLayout>
@@ -72,5 +72,5 @@ LeadNumberViewed.PreviewProps = {
   customerFirstName: "Chidi",
   categoryName: "Plumbing",
   areaName: "Lekki",
-  leadsUrl: "https://fix-am.ng/pro/leads",
+  leadsUrl: "https://fixxam.ng/pro/leads",
 } satisfies LeadNumberViewedProps;

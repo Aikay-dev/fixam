@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 
 import { LEAD_DEDUPE_WINDOW_DAYS, SITE } from "@/lib/constants";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Privacy policy",
   description: `How ${SITE.name} handles your personal data.`,
-  alternates: { canonical: "/legal/privacy" },
-};
+  path: "/legal/privacy",
+});
 
 export default function PrivacyPage() {
   return (

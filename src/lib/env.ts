@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SITE } from "./constants";
 
 /**
  * Server-side environment. Validated once, at first import.
@@ -21,7 +22,7 @@ const serverSchema = z.object({
 
   // Resend
   RESEND_API_KEY: z.string().optional(),
-  EMAIL_FROM: z.string().default("Fixam <noreply@fix-am.ng>"),
+  EMAIL_FROM: z.string().default("Fixxam <noreply@fixxam.ng>"),
   EMAIL_REPLY_TO: z.string().optional(),
   ADMIN_NOTIFY_EMAIL: z.string().optional(),
 
@@ -40,7 +41,9 @@ const serverSchema = z.object({
 });
 
 const clientSchema = z.object({
-  NEXT_PUBLIC_SITE_URL: z.string().default("http://localhost:3000"),
+  NEXT_PUBLIC_SITE_URL: z.url().transform((value) => new URL(value).origin).default(
+    process.env.NODE_ENV === "production" ? SITE.url : "http://localhost:3000",
+  ),
   NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME: z.string().optional(),
 });
 
@@ -78,7 +81,7 @@ const parsedClient = clientSchema.safeParse({
 
 export const clientEnv = parsedClient.success
   ? parsedClient.data
-  : { NEXT_PUBLIC_SITE_URL: "http://localhost:3000" };
+  : { NEXT_PUBLIC_SITE_URL: process.env.NODE_ENV === "production" ? SITE.url : "http://localhost:3000" };
 
 /** Feature availability derived from which credentials are actually present. */
 export const features = {

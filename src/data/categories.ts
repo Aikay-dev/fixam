@@ -1,5 +1,5 @@
 /**
- * Fixam's service taxonomy.
+ * Fixxam's service taxonomy.
  *
  * Built by merging the breadth of the UK marketplaces (MyBuilder,
  * Checkatrade) with the trades Nigerians actually hire — POP ceilings,
@@ -10,7 +10,7 @@
  * It deliberately spans manual trades AND professional services — a lawyer,
  * an architect and a web designer are hired through the same motion as a
  * plumber (find someone nearby, check their reviews, call them), so they
- * belong in the same directory. That breadth is also what stops Fixam from
+ * belong in the same directory. That breadth is also what stops Fixxam from
  * being a one-visit site: you find a plumber this month and an accountant in
  * January.
  *

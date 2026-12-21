@@ -17,9 +17,9 @@ export default function WelcomeArtisan({
   profileUrl,
 }: WelcomeArtisanProps) {
   return (
-    <EmailLayout preview="Set up your Fixam profile and start getting customers.">
+    <EmailLayout preview="Set up your Fixxam profile and start getting customers.">
       <Text style={text.heading}>
-        Welcome to Fixam{name ? `, ${name}` : ""} 🛠️
+        Welcome to Fixxam{name ? `, ${name}` : ""} 🛠️
       </Text>
 
       <Text style={text.paragraph}>
@@ -47,12 +47,12 @@ export default function WelcomeArtisan({
 
       <Text style={text.paragraph}>
         Once you submit it, our team reviews it before it goes live. That review
-        is what keeps fake listings off Fixam — and it&apos;s why customers
+        is what keeps fake listings off Fixxam — and it&apos;s why customers
         trust the professionals they find here.
       </Text>
 
       <Text style={text.small}>
-        <strong>Listing on Fixam is completely free.</strong> No joining fee, no
+        <strong>Listing on Fixxam is completely free.</strong> No joining fee, no
         commission, no charge when a customer contacts you.
       </Text>
     </EmailLayout>
@@ -61,5 +61,5 @@ export default function WelcomeArtisan({
 
 WelcomeArtisan.PreviewProps = {
   name: "Emeka",
-  profileUrl: "https://fix-am.ng/pro/profile",
+  profileUrl: "https://fixxam.ng/pro/profile",
 } satisfies WelcomeArtisanProps;

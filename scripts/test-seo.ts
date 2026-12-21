@@ -16,6 +16,8 @@
  */
 
 import { config as loadEnv } from "dotenv";
+import { get as httpGet } from "node:http";
+import { get as httpsGet } from "node:https";
 
 loadEnv({ path: ".env.local" });
 loadEnv({ path: ".env" });
@@ -266,6 +268,43 @@ async function main() {
     check("production allows crawling", robotsTxt.includes("Allow: /"));
     check("private areas disallowed", robotsTxt.includes("/admin"));
     check("sitemap referenced", robotsTxt.includes("sitemap.xml"));
+  }
+
+  console.log("\n6. Fixxam brand and canonical metadata\n");
+  for (const path of ["/", "/about", "/faq", "/services/plumber", "/professionals"]) {
+    const html = await (await fetch(`${BASE}${path}`)).text();
+    const canonicals = [...html.matchAll(/<link rel="canonical" href="([^"]+)"/g)];
+    check(`one canonical on ${path}`, canonicals.length === 1);
+    check(`Fixxam canonical on ${path}`, Boolean(canonicals[0]?.[1]) && new URL(canonicals[0]![1]!).toString() === `https://fixxam.ng${path === "/" ? "/" : path}`);
+    check(`new brand in title on ${path}`, /<title>[^<]*Fixxam[^<]*<\/title>/.test(html));
+    check(`social image on ${path}`, /<meta property="og:image" content="https:\/\/fixxam.ng\/share-image.png"/.test(html));
+    check(`Twitter description on ${path}`, /<meta name="twitter:description" content="[^"]+"/.test(html));
+  }
+  check("sitemap only uses the new origin", urls.every((url) => new URL(url).origin === "https://fixxam.ng"));
+  check("home declares WebSite and Organization", homeHtml.includes('"@type":"WebSite"') && homeHtml.includes('"@type":"Organization"'));
+
+  const filteredHtml = await (await fetch(`${BASE}/professionals?q=plumber`)).text();
+  check("filtered directory is noindex", /<meta name="robots"[^>]*noindex/i.test(filteredHtml));
+  const loginHtml = await (await fetch(`${BASE}/login`)).text();
+  check("login is noindex", /<meta name="robots"[^>]*noindex/i.test(loginHtml));
+
+  for (const path of ["/share-image.png", "/logo-mark.png", "/apple-icon", "/brand/fixxam-mark.svg"]) {
+    const response = await fetch(`${BASE}${path}`);
+    check(`brand asset serves: ${path}`, response.status === 200 && (response.headers.get("content-type") ?? "").startsWith("image/"));
+  }
+
+  for (const host of ["fix-am.ng", "www.fix-am.ng", "www.fixxam.ng"]) {
+    // Node's fetch replaces a custom Host header; use HTTP directly to test
+    // the actual virtual-host redirect without changing local DNS.
+    const get = new URL(BASE).protocol === "https:" ? httpsGet : httpGet;
+    const response = await new Promise<{ status: number | undefined; location: string | undefined }>((resolve, reject) => {
+      const request = get(`${BASE}/about?ref=rebrand`, { headers: { host } }, (res) => {
+        res.resume();
+        resolve({ status: res.statusCode, location: res.headers.location });
+      });
+      request.on("error", reject);
+    });
+    check(`permanent redirect from ${host}`, response.status === 308 && response.location === "https://fixxam.ng/about?ref=rebrand");
   }
 
   await disconnectDB();

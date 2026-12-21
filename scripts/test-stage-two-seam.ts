@@ -1,7 +1,7 @@
 /**
  * ⭐ STAGE TWO SEAM TEST.
  *
- * The central architectural claim of Fixam is that turning on pay-per-lead
+ * The central architectural claim of Fixxam is that turning on pay-per-lead
  * credits is a policy change, not a rebuild. This test holds that claim
  * honest in two ways:
  *

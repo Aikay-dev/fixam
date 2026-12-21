@@ -44,7 +44,7 @@ export default function ArtisanNewReview({
 
       <Text style={text.paragraph}>
         Hi {artisanName.split(" ")[0]}, {reviewerFirstName} reviewed you on
-        Fixam.
+        Fixxam.
       </Text>
 
       <Section style={infoPanel}>
@@ -90,5 +90,5 @@ ArtisanNewReview.PreviewProps = {
   reviewerFirstName: "Chidi",
   rating: 5,
   body: "Came the same day I called, fixed the leak under my kitchen sink and cleaned up after. Charged exactly what he quoted on the phone.",
-  reviewsUrl: "https://fix-am.ng/pro/reviews",
+  reviewsUrl: "https://fixxam.ng/pro/reviews",
 } satisfies ArtisanNewReviewProps;

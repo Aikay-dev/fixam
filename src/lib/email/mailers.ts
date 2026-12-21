@@ -26,7 +26,7 @@ export function sendVerificationEmail(user: Recipient, code: string) {
   return sendEmail({
     userId: user.userId,
     to: user.email,
-    subject: `${code} is your Fixam verification code`,
+    subject: `${code} is your Fixxam verification code`,
     type: "verify-email-otp",
     react: VerifyEmailOtp({
       name: user.name,
@@ -41,7 +41,7 @@ export function sendPasswordResetEmail(user: Recipient, code: string) {
   return sendEmail({
     userId: user.userId,
     to: user.email,
-    subject: `${code} is your Fixam password reset code`,
+    subject: `${code} is your Fixxam password reset code`,
     type: "password-reset",
     react: PasswordReset({
       name: user.name,
@@ -57,7 +57,7 @@ export function sendWelcomeCustomerEmail(user: Recipient) {
   queueEmail({
     userId: user.userId,
     to: user.email,
-    subject: "Welcome to Fixam — find a trusted artisan near you",
+    subject: "Welcome to Fixxam — find a trusted artisan near you",
     type: "welcome-customer",
     react: WelcomeCustomer({
       name: user.name,
@@ -80,7 +80,7 @@ export function sendLeadAlertEmail(
   queueEmail({
     userId: user.userId,
     to: user.email,
-    subject: `${user.customerFirstName} just took your number on Fixam`,
+    subject: `${user.customerFirstName} just took your number on Fixxam`,
     type: "lead-number-viewed",
     react: LeadNumberViewed({
       artisanName: user.name ?? "there",
@@ -102,7 +102,7 @@ export function sendProfileApprovedEmail(
   queueEmail({
     userId: user.userId,
     to: user.email,
-    subject: "You're live on Fixam 🎉",
+    subject: "You're live on Fixxam 🎉",
     type: "artisan-profile-approved",
     react: ArtisanProfileApproved({
       name: user.name,
@@ -118,7 +118,7 @@ export function sendProfileRejectedEmail(
   queueEmail({
     userId: user.userId,
     to: user.email,
-    subject: "Your Fixam profile needs one change",
+    subject: "Your Fixxam profile needs one change",
     type: "artisan-profile-rejected",
     react: ArtisanProfileRejected({
       name: user.name,
@@ -133,7 +133,7 @@ export function sendProfileSubmittedEmail(user: Recipient) {
   queueEmail({
     userId: user.userId,
     to: user.email,
-    subject: "We've got your Fixam profile",
+    subject: "We've got your Fixxam profile",
     type: "artisan-profile-submitted",
     react: ArtisanProfileSubmitted({ name: user.name }),
   });
@@ -162,7 +162,7 @@ export function sendWelcomeArtisanEmail(user: Recipient) {
   queueEmail({
     userId: user.userId,
     to: user.email,
-    subject: "Welcome to Fixam — let's set up your profile",
+    subject: "Welcome to Fixxam — let's set up your profile",
     type: "welcome-artisan",
     react: WelcomeArtisan({
       name: user.name,

@@ -21,7 +21,7 @@ import { getPublicArtisanBySlug } from "@/lib/artisan/search";
 import { getSessionUser } from "@/lib/auth/session";
 import { ROUTES } from "@/lib/constants";
 import { connectDB } from "@/lib/db";
-import { clientEnv } from "@/lib/env";
+import { absoluteUrl, pageMetadata, serializeJsonLd } from "@/lib/seo";
 import { getProfileReviews } from "@/lib/reviews/queries";
 import { Category } from "@/models/category";
 import { Lga, State } from "@/models/location";
@@ -41,23 +41,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const description =
     professional.bio?.slice(0, 155) ||
-    `${professional.displayName} on Fixam${location ? ` in ${location}` : ""}. ${
+    `${professional.displayName} on Fixxam${location ? ` in ${location}` : ""}. ${
       professional.rating.count
         ? `Rated ${professional.rating.average.toFixed(1)} from ${professional.rating.count} reviews.`
         : "See their work and connect directly."
     }`;
 
-  return {
+  return pageMetadata({
     title,
     description,
-    alternates: { canonical: `/professionals/${professional.slug}` },
-    openGraph: {
-      title,
-      description,
-      type: "profile",
-      images: professional.avatarUrl ? [{ url: professional.avatarUrl }] : undefined,
-    },
-  };
+    path: ROUTES.professional(professional.slug),
+    type: "profile",
+    image: professional.avatarUrl || undefined,
+  });
 }
 
 export default async function ArtisanProfilePage({ params }: Props) {
@@ -103,7 +99,7 @@ export default async function ArtisanProfilePage({ params }: Props) {
     name: professional.displayName,
     description: professional.bio || undefined,
     image: professional.avatarUrl || undefined,
-    url: `${clientEnv.NEXT_PUBLIC_SITE_URL}${ROUTES.professional(professional.slug)}`,
+    url: absoluteUrl(ROUTES.professional(professional.slug)),
     address: {
       "@type": "PostalAddress",
       addressLocality: lga?.name || professional.location.areaText || undefined,
@@ -146,7 +142,7 @@ export default async function ArtisanProfilePage({ params }: Props) {
     <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
@@ -276,7 +272,7 @@ export default async function ArtisanProfilePage({ params }: Props) {
                     {c.title}
                     {c.verifiedByAdmin ? (
                       <Badge variant="secondary" className="text-xs">
-                        Checked by Fixam
+                        Checked by Fixxam
                       </Badge>
                     ) : null}
                   </li>
@@ -295,7 +291,7 @@ export default async function ArtisanProfilePage({ params }: Props) {
               <Card>
                 <CardContent className="py-8 text-center">
                   <p className="text-muted-foreground text-sm">
-                    No reviews yet. On Fixam only customers who actually took
+                    No reviews yet. On Fixxam only customers who actually took
                     this professional&apos;s number can leave one — so reviews here
                     come from real jobs.
                   </p>

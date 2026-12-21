@@ -118,7 +118,7 @@ export function SignupForm({
           className="text-muted-foreground text-sm text-balance"
         >
           {isArtisan
-            ? "Create your free account, fill in your listing and send it to Fixam for review."
+            ? "Create your free account, fill in your listing and send it to Fixxam for review."
             : "Find professionals and unlock their contact details for free."}
         </p>
       </div>

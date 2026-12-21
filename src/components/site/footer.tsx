@@ -114,7 +114,7 @@ export async function SiteFooter() {
               </li>
               <li>
                 <Link href="/join" className="hover:text-foreground">
-                  Why join Fixam
+                  Why join Fixxam
                 </Link>
               </li>
               <li>

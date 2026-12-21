@@ -33,7 +33,7 @@ export default async function ProBillingPage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Billing</h1>
         <p className="text-muted-foreground text-sm">
-          What Fixam costs you.
+          What Fixxam costs you.
         </p>
       </div>
 
@@ -41,7 +41,7 @@ export default async function ProBillingPage() {
         <CardContent className="grid gap-3 pt-6">
           <div className="flex items-center gap-2">
             <PartyPopper className="size-5 text-emerald-600" />
-            <p className="text-lg font-semibold">₦0 — Fixam is free</p>
+            <p className="text-lg font-semibold">₦0 — Fixxam is free</p>
           </div>
           <p className="text-muted-foreground text-sm">
             No joining fee, no monthly charge, no commission, and nothing when

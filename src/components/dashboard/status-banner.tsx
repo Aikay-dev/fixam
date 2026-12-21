@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 /**
  * The single most important thing on the professional dashboard: whether they are
  * actually visible to customers. A professional who thinks they're live but is
- * sitting in draft will quietly conclude Fixam doesn't work.
+ * sitting in draft will quietly conclude Fixxam doesn't work.
  */
 export function ArtisanStatusBanner({
   status,

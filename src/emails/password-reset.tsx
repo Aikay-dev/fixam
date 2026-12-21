@@ -19,12 +19,12 @@ export default function PasswordReset({
   expiresInMinutes,
 }: PasswordResetProps) {
   return (
-    <EmailLayout preview={`${code} is your Fixam password reset code`}>
+    <EmailLayout preview={`${code} is your Fixxam password reset code`}>
       <Text style={text.heading}>Reset your password</Text>
 
       <Text style={text.paragraph}>
         {name ? `Hi ${name},` : "Hi there,"} we got a request to reset your
-        Fixam password. Use this code to set a new one:
+        Fixxam password. Use this code to set a new one:
       </Text>
 
       <Text style={otpBox}>{code}</Text>

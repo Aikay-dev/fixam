@@ -1,6 +1,7 @@
 import "server-only";
 
 import { Types } from "mongoose";
+import { rebrandCopy } from "@/lib/seo";
 
 import { PUBLIC_ARTISAN_STATUS } from "@/lib/constants";
 import { connectDB } from "@/lib/db";
@@ -78,10 +79,10 @@ export async function resolveScope(params: {
       id: String(category._id),
       name: category.name,
       slug: category.slug,
-      description: category.description ?? "",
-      introCopy: category.introCopy ?? "",
-      seoTitle: category.seoTitle ?? "",
-      seoDescription: category.seoDescription ?? "",
+      description: rebrandCopy(category.description ?? ""),
+      introCopy: rebrandCopy(category.introCopy ?? ""),
+      seoTitle: rebrandCopy(category.seoTitle ?? ""),
+      seoDescription: rebrandCopy(category.seoDescription ?? ""),
     },
     state: state ? { id: String(state._id), name: state.name, slug: state.slug } : null,
     lga: lga

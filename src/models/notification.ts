@@ -1,11 +1,11 @@
 import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
 
 /**
- * Delivery log for every message Fixam sends.
+ * Delivery log for every message Fixxam sends.
  *
  * Doubles as the data source for /admin/emails. Worth its own collection
  * because "did the artisan actually get told about the lead?" is the first
- * question asked whenever an artisan claims Fixam sent them nothing.
+ * question asked whenever an artisan claims Fixxam sent them nothing.
  */
 const notificationSchema = new Schema(
   {

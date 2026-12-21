@@ -4,7 +4,7 @@ import { Archivo } from "next/font/google";
 import { Providers } from "@/components/providers";
 import { Toaster } from "@/components/ui/sonner";
 import { SITE } from "@/lib/constants";
-import { clientEnv } from "@/lib/env";
+import { isIndexableDeployment, shareImage } from "@/lib/seo";
 
 import "./globals.css";
 
@@ -27,7 +27,7 @@ const archivo = Archivo({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(clientEnv.NEXT_PUBLIC_SITE_URL),
+  metadataBase: new URL(SITE.url),
   title: {
     // Keeps "artisan" in the title even though the interface says
     // "professional" throughout: "artisan" is what Nigerians actually type
@@ -38,22 +38,25 @@ export const metadata: Metadata = {
   },
   description: SITE.description,
   applicationName: SITE.name,
+  verification: { google: process.env.GOOGLE_SITE_VERIFICATION },
   openGraph: {
     type: "website",
     locale: SITE.locale,
     siteName: SITE.name,
+    images: [shareImage],
     title: `${SITE.name} — ${SITE.tagline}`,
     description: SITE.description,
   },
   twitter: {
     card: "summary_large_image",
+    images: [shareImage],
     title: `${SITE.name} — ${SITE.tagline}`,
     description: SITE.description,
   },
   robots: {
-    index: true,
+    index: isIndexableDeployment(),
     follow: true,
-    googleBot: { index: true, follow: true, "max-image-preview": "large" },
+    googleBot: { "max-image-preview": "large" },
   },
 };
 

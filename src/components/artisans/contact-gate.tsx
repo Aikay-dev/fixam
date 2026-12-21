@@ -18,7 +18,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { ROUTES } from "@/lib/constants";
 
 /**
- * ⭐ The contact gate — the one controlled moment on Fixam.
+ * ⭐ The contact gate — the one controlled moment on Fixxam.
  *
  * The phone number is NOT in this component's props and is NOT in the page
  * payload. It only ever arrives as the response body of an authenticated POST
@@ -129,7 +129,7 @@ export function ContactGate({
 
           <div className="text-muted-foreground border-t pt-3 text-xs">
             Agree the price before work starts, and pay only when
-            you&apos;re happy. Fixam never handles your money.
+            you&apos;re happy. Fixxam never handles your money.
           </div>
         </CardContent>
       </Card>

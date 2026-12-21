@@ -4,10 +4,11 @@
  */
 
 export const SITE = {
-  name: "Fixam",
+  name: "Fixxam",
+  url: "https://fixxam.ng",
   tagline: "Get am done. Fix am fast.",
   description:
-    "Find trusted plumbers, electricians, carpenters, lawyers, architects, web designers and more near you in Nigeria. Browse real reviews, then connect directly on WhatsApp — free.",
+    "Find trusted artisans and professionals in Nigeria. Compare plumbers, electricians, carpenters and more, read reviews, and contact them free on WhatsApp.",
   locale: "en_NG",
   country: "NG",
   currency: "NGN",
@@ -15,10 +16,10 @@ export const SITE = {
   /**
    * The registrable domain. Kept here, and referenced everywhere, so a change
    * is one edit rather than a hunt through email templates and error copy.
-   * The brand is "Fixam"; only the domain carries the hyphen.
+   * Public brand addresses. Storage identifiers retain their original names.
    */
-  domain: "fix-am.ng",
-  supportEmail: "support@fix-am.ng",
+  domain: "fixxam.ng",
+  supportEmail: "support@fixxam.ng",
 } as const;
 
 // --- Roles ----------------------------------------------------------------
@@ -142,7 +143,7 @@ export const PAGE_SIZE = {
  * Public paths say "professional"; internal names (the ArtisanProfile model,
  * the `artisan` role, the /api/artisans handlers) still say "artisan".
  *
- * That split is deliberate. Fixam lists lawyers, architects and web designers
+ * That split is deliberate. Fixxam lists lawyers, architects and web designers
  * alongside plumbers, and none of the first three would call themselves an
  * artisan — so nothing a visitor reads or shares should. The internal names
  * are invisible, and renaming them would mean touching the reveal gate, the

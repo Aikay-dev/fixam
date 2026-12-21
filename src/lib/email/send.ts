@@ -6,7 +6,7 @@ import { env, features } from "@/lib/env";
 import { Notification } from "@/models/notification";
 
 /**
- * The one place Fixam sends anything.
+ * The one place Fixxam sends anything.
  *
  * Every call is logged to the Notification collection, respects the user's
  * preferences, and never throws into the request path — a failed lead-alert

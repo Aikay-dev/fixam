@@ -11,7 +11,7 @@ import {
   statesWithArtisans,
   tradesWithArtisans,
 } from "@/lib/artisan/service-pages";
-import { clientEnv } from "@/lib/env";
+import { absoluteUrl, pageMetadata, serializeJsonLd } from "@/lib/seo";
 
 type Props = PageProps<"/services/[category]">;
 
@@ -21,11 +21,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (!scope) return { title: "Service not found" };
 
-  // The root layout appends "| Fixam"; strip it if the seeded copy has it so
-  // the tab doesn't read "... | Fixam | Fixam".
+  // The root layout appends "| Fixxam"; strip it if the seeded copy has it so
+  // the tab doesn't read "... | Fixxam | Fixxam".
   const title = (
     scope.category.seoTitle || `${scope.category.name}s in Nigeria`
-  ).replace(/\s*\|\s*Fixam\s*$/i, "");
+  ).replace(/\s*\|\s*Fixx?am\s*$/i, "");
 
   const hasArtisans = await searchArtisans({
     categoryId: scope.category.id,
@@ -33,12 +33,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 
   return {
-    title,
-    description:
-      scope.category.seoDescription ||
-      `Find trusted ${scope.category.name.toLowerCase()}s near you. Real reviews, photos of past work, free contact.`,
-    alternates: { canonical: scopePath(scope) },
-    openGraph: { title, type: "website" },
+    ...pageMetadata({
+      title,
+      description:
+        scope.category.seoDescription ||
+        `Find trusted ${scope.category.name.toLowerCase()}s near you. Real reviews, photos of past work, free contact.`,
+      path: scopePath(scope),
+    }),
     // An empty trade page is real and useful to visitors, but there is
     // nothing worth indexing until somebody lists. It becomes indexable on
     // its own the moment a professional is approved.
@@ -84,7 +85,7 @@ export default async function CategoryPage({ params }: Props) {
     "@type": "CollectionPage",
     name: `${scope.category.name}s in Nigeria`,
     description: scope.category.seoDescription || scope.category.description,
-    url: `${clientEnv.NEXT_PUBLIC_SITE_URL}${scopePath(scope)}`,
+    url: absoluteUrl(scopePath(scope)),
     about: { "@type": "Service", serviceType: scope.category.name },
   };
 
@@ -92,7 +93,7 @@ export default async function CategoryPage({ params }: Props) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
       <ServiceLanding
         scope={scope}
