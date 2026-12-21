@@ -14,8 +14,8 @@ import {
   websiteJsonLd,
 } from "../src/lib/seo";
 
-test("only the public HTTPS domain can be indexed; previews stay blocked", () => {
-  const production = { nodeEnv: "production", deploymentEnv: "production" };
+test("self-hosted indexing requires the public HTTPS domain; previews stay blocked", () => {
+  const production = { nodeEnv: "production", deploymentEnv: "" };
   for (const host of ["fixxam.ng", "www.fixxam.ng"]) {
     assert.equal(isIndexableDeployment({ ...production, siteUrl: `https://${host}` }), true);
   }
@@ -28,6 +28,17 @@ test("only the public HTTPS domain can be indexed; previews stay blocked", () =>
   assert.equal(isIndexableDeployment({
     ...production, siteUrl: SITE.url, deploymentEnv: "preview",
   }), false);
+});
+
+test("Vercel production remains indexable with a stale public URL setting", () => {
+  for (const siteUrl of ["http://localhost:3000", "https://fix-am.ng", SITE.url]) {
+    assert.equal(isIndexableDeployment({
+      nodeEnv: "production", deploymentEnv: "production", siteUrl,
+    }), true);
+    assert.equal(isIndexableDeployment({
+      nodeEnv: "production", deploymentEnv: "preview", siteUrl,
+    }), false);
+  }
 });
 
 test("production robots allow the public directory while excluding dashboards", () => {

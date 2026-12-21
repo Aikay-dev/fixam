@@ -16,6 +16,9 @@ export function isIndexableDeployment({
   deploymentEnv?: string;
   nodeEnv?: string;
 } = {}): boolean {
+  // Vercel's deployment environment is authoritative. A stale public URL
+  // setting must not make a real production deployment look like a preview.
+  if (deploymentEnv === "production") return true;
   if (deploymentEnv && deploymentEnv !== "production") return false;
   if (!siteUrl) return nodeEnv === "production";
   try {

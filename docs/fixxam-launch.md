@@ -11,7 +11,7 @@ The public brand is **Fixxam** and the canonical website is **https://fixxam.ng*
 - Public pages have page-specific titles, descriptions, canonical URLs, Open Graph and Twitter metadata. Sharing uses a generated 1200 × 630 image at `/share-image.png`.
 - Homepage WebSite and Organization data identify Fixxam and its logo. Service/profile structured data uses the new canonical origin.
 - Filtered directory results are noindex, with crawlable links. Empty service categories remain noindex; empty location combinations remain 404. Private and authentication pages stay out of the sitemap.
-- Production robots permit the public `/professionals` directory. Preview/local builds have a noindex response header, even if a page overrides inherited robots metadata.
+- Production robots permit the public `/professionals` directory. Vercel's production deployment flag takes precedence over a stale public URL setting. Preview/local builds have a noindex response header, even if a page overrides inherited robots metadata.
 - The sitemap uses the canonical domain and active locations, with no fabricated modification dates on static/service pages.
 - Former `fix-am.ng` and `www.fix-am.ng` hosts redirect paths and query strings to `fixxam.ng` with HTTP 308. Vercel controls redirects between the current apex and www domains; the application serves both so it cannot contradict the hosting redirect.
 - Existing first-party category descriptions in MongoDB are rebranded when read. Database documents were not rewritten.
