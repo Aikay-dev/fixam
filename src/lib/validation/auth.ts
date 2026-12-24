@@ -27,13 +27,22 @@ export const nameSchema = z
 export const otpCodeSchema = z
   .string()
   .trim()
-  .regex(new RegExp(`^\\d{${OTP_LENGTH}}$`), `Enter the ${OTP_LENGTH}-digit code.`);
+  .regex(
+    new RegExp(`^\\d{${OTP_LENGTH}}$`),
+    `Enter the ${OTP_LENGTH}-digit code.`,
+  );
+
+export const optionalReferrerEmailSchema = z
+  .union([z.literal(""), emailSchema.max(254, "That email is too long.")])
+  .optional()
+  .transform((value) => value || undefined);
 
 export const registerSchema = z.object({
   name: nameSchema,
   email: emailSchema,
   password: passwordSchema,
   role: z.enum(["customer", "artisan"]).default("customer"),
+  referrerEmail: optionalReferrerEmailSchema,
   /**
    * Hidden field. Real users leave it empty; naive bots fill everything.
    * Cheap, invisible, and costs no third-party request.

@@ -8,6 +8,7 @@ const nav: NavItem[] = [
   { href: "/account", label: "Overview", icon: <LayoutDashboard className="size-4" /> },
   { href: "/account/contacts", label: "My contacts", icon: <Phone className="size-4" /> },
   { href: "/account/reviews", label: "My reviews", icon: <Star className="size-4" /> },
+  { href: "/account/referrals", label: "My referrals", icon: <Star className="size-4" /> },
   { href: "/account/settings", label: "Settings", icon: <Settings className="size-4" /> },
 ];
 

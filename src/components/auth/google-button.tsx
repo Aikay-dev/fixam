@@ -32,25 +32,52 @@ function GoogleIcon() {
 export function GoogleButton({
   next = "/",
   label = "Continue with Google",
+  beforeSignIn,
 }: {
   next?: string;
   label?: string;
+  beforeSignIn?: () => Promise<boolean>;
 }) {
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   return (
-    <Button
-      type="button"
-      variant="outline"
-      className="w-full"
-      disabled={loading}
-      onClick={() => {
-        setLoading(true);
-        void signIn("google", { callbackUrl: next });
-      }}
-    >
-      <GoogleIcon />
-      {loading ? "Redirecting…" : label}
-    </Button>
+    <div className="grid gap-2">
+      <Button
+        type="button"
+        variant="outline"
+        className="w-full"
+        disabled={loading}
+        onClick={async () => {
+          setLoading(true);
+          setError("");
+          try {
+            if (beforeSignIn) {
+              if (!(await beforeSignIn())) return;
+            } else {
+              // A cancelled signup must not attribute a later Google login.
+              const cleared = await fetch("/api/auth/google-signup", {
+                method: "DELETE",
+              });
+              if (!cleared.ok)
+                throw new Error("Could not prepare Google sign-in.");
+            }
+            await signIn("google", { callbackUrl: next });
+          } catch {
+            setError("Google sign-in could not start. Please try again.");
+          } finally {
+            setLoading(false);
+          }
+        }}
+      >
+        <GoogleIcon />
+        {loading ? "Redirecting…" : label}
+      </Button>
+      {error ? (
+        <p role="alert" className="text-destructive text-sm">
+          {error}
+        </p>
+      ) : null}
+    </div>
   );
 }

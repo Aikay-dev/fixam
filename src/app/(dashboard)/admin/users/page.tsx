@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -88,7 +89,7 @@ export default async function AdminUsersPage(props: PageProps<"/admin/users">) {
               {users.map((user) => (
                 <TableRow key={String(user._id)}>
                   <TableCell className="font-medium">
-                    {user.name || "—"}
+                    <Link href={`/admin/users/${user._id}`} className="underline underline-offset-4">{user.name || "View account"}</Link>
                   </TableCell>
                   <TableCell className="text-muted-foreground text-sm">
                     {user.email}

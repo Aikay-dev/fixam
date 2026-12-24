@@ -18,6 +18,7 @@ const nav: NavItem[] = [
   { href: "/pro", label: "Overview", icon: <LayoutDashboard className="size-4" /> },
   { href: "/pro/profile", label: "My profile", icon: <UserRound className="size-4" /> },
   { href: "/pro/leads", label: "Customer leads", icon: <Users className="size-4" /> },
+  { href: "/pro/referrals", label: "My referrals", icon: <Users className="size-4" /> },
   { href: "/pro/reviews", label: "Reviews", icon: <Star className="size-4" /> },
   { href: "/pro/photos", label: "Photos", icon: <Images className="size-4" /> },
   { href: "/pro/billing", label: "Billing", icon: <Wallet className="size-4" /> },

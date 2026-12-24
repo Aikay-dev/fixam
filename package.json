@@ -18,6 +18,7 @@
     "test:stage-two": "tsx --conditions=react-server scripts/test-stage-two-seam.ts",
     "test:journey": "tsx --conditions=react-server scripts/test-journey.ts",
     "test:admin-allowlist": "tsx --conditions=react-server scripts/test-admin-allowlist.ts",
+    "test:referrals": "tsx --conditions=react-server scripts/test-referrals.ts",
     "dev:approve": "tsx --conditions=react-server scripts/dev-approve.ts",
     "seed:demo": "tsx --conditions=react-server scripts/seed-demo-artisans.ts",
     "seed:reviews": "tsx --conditions=react-server scripts/seed-demo-reviews.ts",

@@ -44,9 +44,18 @@ export function SignupForm({
     handleSubmit,
     formState: { errors, isSubmitting },
     setError,
+    getValues,
+    trigger,
   } = useForm<RegisterInput, unknown, RegisterOutput>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { role, name: "", email: "", password: "", website: "" },
+    defaultValues: {
+      role,
+      name: "",
+      email: "",
+      password: "",
+      website: "",
+      referrerEmail: "",
+    },
   });
 
   async function onSubmit(values: RegisterOutput) {
@@ -123,9 +132,51 @@ export function SignupForm({
         </p>
       </div>
 
+      <Field
+        id="referrerEmail"
+        label="Who referred you? (optional)"
+        error={errors.referrerEmail?.message}
+        hint="Enter their Fixxam email before continuing with Google or email. They can earn ₦500 after approval and see your name and referral status."
+      >
+        <Input
+          {...fieldA11y("referrerEmail", errors.referrerEmail?.message, true)}
+          {...register("referrerEmail")}
+          type="email"
+          inputMode="email"
+          autoComplete="off"
+          placeholder="Their Fixxam email address"
+          disabled={isSubmitting}
+        />
+      </Field>
+
       {googleEnabled ? (
         <>
-          <GoogleButton next={destination} />
+          <GoogleButton
+            next={destination}
+            beforeSignIn={async () => {
+              if (!(await trigger("referrerEmail"))) return false;
+              const response = await fetch("/api/auth/google-signup", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  role: intent,
+                  referrerEmail: getValues("referrerEmail"),
+                }),
+              });
+              const body = await response.json().catch(() => ({}));
+              if (!response.ok) {
+                if (body.details?.referrerEmail)
+                  setError("referrerEmail", {
+                    message: body.details.referrerEmail,
+                  });
+                toast.error(
+                  body.error ?? "We couldn't prepare your Google sign-up.",
+                );
+                return false;
+              }
+              return true;
+            }}
+          />
           <div className="relative text-center">
             <span className="bg-background text-muted-foreground relative z-10 px-3 text-xs uppercase">
               or

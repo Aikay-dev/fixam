@@ -13,6 +13,9 @@ import { AuditLog } from "@/models/moderation";
  */
 
 export type AuditAction =
+  | "referral.approve"
+  | "referral.reject"
+  | "referral.mark_paid"
   | "artisan.approve"
   | "artisan.reject"
   | "artisan.verify"

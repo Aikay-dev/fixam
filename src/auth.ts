@@ -8,6 +8,8 @@ import { ROUTES, type Role } from "@/lib/constants";
 import { connectDB } from "@/lib/db";
 import { env, features } from "@/lib/env";
 import { User } from "@/models/user";
+import { consumeGoogleSignupIntent } from "@/lib/referrals/google-intent";
+import { syncGoogleUser } from "@/lib/auth/google-user";
 
 /**
  * Auth.js v5.
@@ -115,48 +117,17 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   callbacks: {
     async signIn({ user, account, profile }) {
       if (account?.provider !== "google") return true;
+      const signupIntent = await consumeGoogleSignupIntent();
 
       // Only link a Google identity to an existing account when Google itself
       // says the address is verified. Without this check, anyone who can make
       // an OAuth app assert an unverified address could take over an account.
       if (profile && profile.email_verified === false) return false;
 
-      const email = user.email?.toLowerCase();
-      if (!email) return false;
-
-      await connectDB();
-
-      const existing = await User.findOne({ email }).exec();
-
-      if (existing) {
-        if (existing.status === "suspended") return false;
-
-        await User.updateOne(
-          { _id: existing._id },
-          {
-            $set: {
-              // Google verified it, so we accept it as verified here too.
-              emailVerified: existing.emailVerified ?? new Date(),
-              lastLoginAt: new Date(),
-              ...(existing.image ? {} : { image: user.image ?? null }),
-              ...(existing.name ? {} : { name: user.name ?? "" }),
-            },
-            $addToSet: { authProviders: "google" },
-          },
-        );
-      } else {
-        await User.create({
-          email,
-          name: user.name ?? "",
-          image: user.image ?? null,
-          emailVerified: new Date(),
-          roles: ["customer"],
-          authProviders: ["google"],
-          lastLoginAt: new Date(),
-        });
-      }
-
-      return true;
+      return syncGoogleUser({
+        email: user.email, name: user.name, image: user.image,
+        emailVerified: profile?.email_verified as boolean | undefined,
+      }, signupIntent);
     },
 
     async jwt({ token, user, trigger }) {

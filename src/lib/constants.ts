@@ -104,6 +104,7 @@ export const RATE_LIMITS = {
   reveal: { limit: 15, windowMs: 24 * 60 * 60 * 1000 },
   /** Signups per IP per hour. */
   signup: { limit: 5, windowMs: 60 * 60 * 1000 },
+  referralIntent: { limit: 20, windowMs: 60 * 60 * 1000 },
   /** OTP requests per user per hour. */
   otp: { limit: 5, windowMs: 60 * 60 * 1000 },
   /** Failed logins per email per 15 minutes. */

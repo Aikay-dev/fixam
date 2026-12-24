@@ -16,12 +16,13 @@ import { sendVerificationEmail } from "@/lib/email/mailers";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { registerSchema } from "@/lib/validation/auth";
 import { User } from "@/models/user";
+import { ReferralError, resolveReferrer } from "@/lib/referrals/service";
 
 export async function POST(request: NextRequest) {
   const parsed = await parseBody(request, registerSchema);
   if (!parsed.ok) return parsed.response;
 
-  const { name, email, password, role, website } = parsed.data;
+  const { name, email, password, role, website, referrerEmail } = parsed.data;
 
   // Honeypot: only a bot fills a field that is visually hidden.
   if (website) return created({ ok: true });
@@ -76,6 +77,7 @@ export async function POST(request: NextRequest) {
     const roles: Role[] =
       role === "artisan" ? ["customer", "artisan"] : ["customer"];
 
+    const referral = await resolveReferrer(referrerEmail, email);
     const user = await User.create({
       name,
       email,
@@ -83,6 +85,7 @@ export async function POST(request: NextRequest) {
       roles,
       authProviders: ["credentials"],
       emailVerified: null,
+      referral,
     });
 
     const { code } = await issueOtp(String(user._id), user.email, "verify_email");
@@ -100,6 +103,9 @@ export async function POST(request: NextRequest) {
 
     return created({ ok: true, requiresVerification: true });
   } catch (error) {
+    if (error instanceof ReferralError) {
+      return badRequest(error.message, { referrerEmail: error.message });
+    }
     // Unique index race: two concurrent signups with the same email.
     if (
       error &&

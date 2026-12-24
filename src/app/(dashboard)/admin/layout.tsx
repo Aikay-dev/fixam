@@ -17,18 +17,20 @@ import { ROUTES } from "@/lib/constants";
 import { connectDB } from "@/lib/db";
 import { ArtisanProfile } from "@/models/artisan-profile";
 import { Report } from "@/models/moderation";
+import { User } from "@/models/user";
 
 /** Counts for the sidebar badges — the queues that need attention. */
 async function getQueueCounts() {
   try {
     await connectDB();
-    const [pending, reports] = await Promise.all([
+    const [pending, reports, referrals] = await Promise.all([
       ArtisanProfile.countDocuments({ status: "pending_review" }),
       Report.countDocuments({ status: "open" }),
+      User.countDocuments({ "referral.status": "pending" }),
     ]);
-    return { pending, reports };
+    return { pending, reports, referrals };
   } catch {
-    return { pending: 0, reports: 0 };
+    return { pending: 0, reports: 0, referrals: 0 };
   }
 }
 
@@ -50,6 +52,7 @@ export default async function AdminLayout({
     },
     { href: "/admin/leads", label: "Leads", icon: <Phone className="size-4" /> },
     { href: "/admin/users", label: "Users", icon: <Users className="size-4" /> },
+    { href: "/admin/referrals", label: "Referrals", icon: <Users className="size-4" />, badge: counts.referrals },
     { href: "/admin/reviews", label: "Reviews", icon: <Star className="size-4" /> },
     {
       href: "/admin/reports",

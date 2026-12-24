@@ -1,0 +1,486 @@
+/**
+ * Real HTTP/auth + MongoDB integration tests. Uses a fresh, isolated database,
+ * starts its own local server and disables all outbound mail. No live users,
+ * referrals or payments are touched. Requires the configured MongoDB server.
+ */
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { createRequire } from "node:module";
+import { once } from "node:events";
+import { config } from "dotenv";
+
+config({ path: ".env.local", quiet: true });
+config({ path: ".env", quiet: true });
+const database = `fixxam_referral_test_${Date.now()}`;
+process.env.MONGODB_DB_NAME = database;
+process.env.RESEND_API_KEY = "";
+process.env.AUTH_SECRET = "fixxam-isolated-referral-test-secret-2026";
+process.env.AUTH_GOOGLE_ID = "referral-test.apps.googleusercontent.com";
+process.env.AUTH_GOOGLE_SECRET = "isolated-test-only";
+process.env.ADMIN_EMAILS = "";
+process.env.NEXT_PUBLIC_SITE_URL = "http://localhost:3017";
+process.env.AUTH_URL = "http://localhost:3017";
+const BASE = "http://localhost:3017";
+const password = "referral-test-9482";
+const require = createRequire(import.meta.url);
+
+class Session {
+  jar = new Map<string, string>();
+  async fetch(path: string, init: RequestInit = {}) {
+    const headers = new Headers(init.headers);
+    headers.set(
+      "cookie",
+      [...this.jar].map(([key, value]) => `${key}=${value}`).join("; "),
+    );
+    headers.set("origin", BASE);
+    const response = await fetch(BASE + path, {
+      ...init,
+      headers,
+      redirect: "manual",
+    });
+    for (const raw of response.headers.getSetCookie()) {
+      const pair = raw.split(";")[0]!;
+      const split = pair.indexOf("=");
+      const name = pair.slice(0, split);
+      const value = pair.slice(split + 1);
+      if (!value) this.jar.delete(name);
+      else this.jar.set(name, value);
+    }
+    return response;
+  }
+  json(path: string, data: unknown, method = "POST") {
+    return this.fetch(path, {
+      method,
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(data),
+    });
+  }
+  async signIn(email: string) {
+    const csrf = await (await this.fetch("/api/auth/csrf")).json();
+    await this.fetch("/api/auth/callback/credentials", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ csrfToken: csrf.csrfToken, email, password }),
+    });
+    assert.ok(
+      [...this.jar.keys()].some((key) => key.includes("session-token")),
+      `session for ${email}`,
+    );
+  }
+}
+
+async function main() {
+  const { connectDB, disconnectDB, mongoose } = await import("../src/lib/db");
+  const { User } = await import("../src/models/user");
+  const { AuditLog } = await import("../src/models/moderation");
+  const { hashPassword } = await import("../src/lib/auth/password");
+  const { syncGoogleUser } = await import("../src/lib/auth/google-user");
+  const { getReferralTotals, resolveReferrer, decideReferral } =
+    await import("../src/lib/referrals/service");
+  const { referralTotals } = await import("../src/lib/referrals/shared");
+  const { registerSchema } = await import("../src/lib/validation/auth");
+  await connectDB();
+  assert.equal(mongoose.connection.db!.databaseName, database);
+  const hash = await hashPassword(password);
+  const [referrer, other, admin, impostor] = await User.create([
+    {
+      name: "Ifeoma Referral",
+      email: "ifeoma@example.test",
+      emailVerified: new Date(),
+      roles: ["customer", "artisan"],
+      passwordHash: hash,
+      authProviders: ["credentials"],
+    },
+    {
+      name: "Bassey Independent",
+      email: "bassey@example.test",
+      emailVerified: new Date(),
+      passwordHash: hash,
+      authProviders: ["credentials"],
+    },
+    {
+      name: "Referral Test Admin",
+      email: "emmanese2020@gmail.com",
+      emailVerified: new Date(),
+      roles: ["admin", "customer"],
+      passwordHash: hash,
+      authProviders: ["credentials"],
+    },
+    {
+      name: "Unlisted Admin",
+      email: "unlisted@example.test",
+      emailVerified: new Date(),
+      roles: ["admin"],
+      passwordHash: hash,
+      authProviders: ["credentials"],
+    },
+  ]);
+  await User.init();
+  let output = "";
+  const server = spawn(
+    process.execPath,
+    [require.resolve("next/dist/bin/next"), "dev", "--port", "3017"],
+    {
+      env: { ...process.env, NODE_ENV: "development" },
+      stdio: ["ignore", "pipe", "pipe"],
+      windowsHide: true,
+    },
+  );
+  server.stdout.on("data", (chunk) => {
+    output = (output + String(chunk)).slice(-16000);
+  });
+  server.stderr.on("data", (chunk) => {
+    output = (output + String(chunk)).slice(-16000);
+  });
+  let assertions = 0;
+  function checked(message: string) {
+    assertions++;
+    console.log(`PASS ${message}`);
+  }
+  try {
+    const deadline = Date.now() + 120_000;
+    while (!output.includes("Ready in")) {
+      if (server.exitCode !== null || Date.now() > deadline)
+        throw new Error("Test server did not start. " + output);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    }
+    const newUser = {
+      name: "Chisom Referred",
+      email: "chisom@example.test",
+      password,
+      role: "customer",
+      referrerEmail: " IFEOMA@example.test ",
+    };
+    const publicClient = new Session();
+    assert.equal(registerSchema.parse(newUser).referrerEmail, referrer.email);
+    assert.equal(
+      registerSchema.safeParse({ ...newUser, referrerEmail: "not-an-email" })
+        .success,
+      false,
+    );
+    checked("referrer email is normalized and validated");
+    let response = await publicClient.json("/api/auth/register", {
+      ...newUser,
+      referrerEmail: newUser.email,
+    });
+    assert.equal(response.status, 400);
+    assert.equal(await User.countDocuments({ email: newUser.email }), 0);
+    response = await publicClient.json("/api/auth/register", {
+      ...newUser,
+      referrerEmail: "missing@example.test",
+    });
+    assert.equal(response.status, 400);
+    checked(
+      "self-referrals and unknown referrers cannot create attributed accounts",
+    );
+    response = await publicClient.json("/api/auth/register", newUser);
+    assert.equal(response.status, 201);
+    const referred = await User.findOne({ email: newUser.email }).orFail();
+    assert.equal(
+      String(referred.referral?.referrerUserId),
+      String(referrer._id),
+    );
+    assert.equal(referred.referral?.amountNaira, 500);
+    assert.equal(referred.referral?.status, "pending");
+    assert.equal(
+      (await getReferralTotals(String(referrer._id))).expectedNaira,
+      500,
+    );
+    checked("email signup records exactly one pending ₦500 referral");
+    response = await publicClient.json("/api/auth/register", {
+      ...newUser,
+      referrerEmail: other.email,
+    });
+    assert.equal(response.status, 201);
+    assert.equal(
+      String(
+        (await User.findById(referred._id).orFail()).referral?.referrerUserId,
+      ),
+      String(referrer._id),
+    );
+    checked("signup retry cannot change attribution or duplicate the reward");
+
+    const google = new Session();
+    response = await google.json("/api/auth/google-signup", {
+      role: "artisan",
+      referrerEmail: referrer.email,
+    });
+    assert.equal(response.status, 200);
+    const intentCookie = response.headers
+      .getSetCookie()
+      .find((value) => value.startsWith("fixxam-google-signup="));
+    assert.match(intentCookie!, /HttpOnly/i);
+    assert.match(intentCookie!, /SameSite=lax/i);
+    const intent = JSON.parse(
+      decodeURIComponent(google.jar.get("fixxam-google-signup")!),
+    );
+    assert.equal(intent.referrerEmail, referrer.email);
+    assert.equal(
+      await syncGoogleUser(
+        {
+          email: "google@example.test",
+          name: "Olumide Google",
+          emailVerified: true,
+        },
+        intent,
+      ),
+      true,
+    );
+    const googleUser = await User.findOne({
+      email: "google@example.test",
+    }).orFail();
+    assert.equal(
+      String(googleUser.referral?.referrerUserId),
+      String(referrer._id),
+    );
+    assert.ok(googleUser.roles.includes("artisan"));
+    assert.ok(googleUser.emailVerified);
+    checked(
+      "Google signup context reaches the callback account writer with referral and selected role",
+    );
+    await syncGoogleUser(
+      { email: googleUser.email, emailVerified: true },
+      { role: "customer", referrerEmail: other.email },
+    );
+    await syncGoogleUser({ email: other.email, emailVerified: true }, intent);
+    assert.equal(
+      String(
+        (await User.findById(googleUser._id).orFail()).referral?.referrerUserId,
+      ),
+      String(referrer._id),
+    );
+    assert.equal((await User.findById(other._id).orFail()).referral, null);
+    assert.equal((await getReferralTotals(String(referrer._id))).total, 2);
+    assert.equal(
+      await syncGoogleUser(
+        { email: "unverified-google@example.test", emailVerified: false },
+        intent,
+      ),
+      false,
+    );
+    assert.equal(
+      await User.countDocuments({ email: "unverified-google@example.test" }),
+      0,
+    );
+    await assert.rejects(
+      syncGoogleUser(
+        { email: "not-created@example.test", emailVerified: true },
+        { role: "customer", referrerEmail: "not-created@example.test" },
+      ),
+    );
+    response = await google.fetch("/api/auth/google-signup", {
+      method: "DELETE",
+    });
+    assert.equal(response.status, 200);
+    assert.equal(google.jar.has("fixxam-google-signup"), false);
+    response = await fetch(BASE + "/api/auth/google-signup", {
+      method: "POST",
+      headers: {
+        origin: "https://unrelated.example",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify(intent),
+    });
+    assert.equal(response.status, 403);
+    checked(
+      "Google repeat logins, existing accounts, self-referrals, stale intent and cross-site context are guarded",
+    );
+
+    const member = new Session();
+    const unrelated = new Session();
+    const adminSession = new Session();
+    const impostorSession = new Session();
+    await member.signIn(referrer.email);
+    await unrelated.signIn(other.email);
+    await adminSession.signIn(admin.email);
+    await impostorSession.signIn(impostor.email);
+    const endpoint = `/api/admin/referrals/${referred._id}`;
+    assert.equal(
+      (await publicClient.json(endpoint, { action: "approve" }, "PATCH"))
+        .status,
+      401,
+    );
+    assert.equal(
+      (await member.json(endpoint, { action: "approve" }, "PATCH")).status,
+      403,
+    );
+    assert.equal(
+      (await impostorSession.json(endpoint, { action: "approve" }, "PATCH"))
+        .status,
+      403,
+    );
+    checked("only allowlisted admins can review or mark referrals paid");
+    assert.equal(
+      (await adminSession.json(endpoint, { action: "approve" }, "PATCH"))
+        .status,
+      400,
+    );
+    assert.equal(
+      (await adminSession.json(endpoint, { action: "mark_paid" }, "PATCH"))
+        .status,
+      400,
+    );
+    checked(
+      "unverified accounts cannot be approved and pending referrals cannot be paid",
+    );
+    await User.updateOne(
+      { _id: referred._id },
+      { $set: { emailVerified: new Date() } },
+    );
+    assert.equal(
+      (await adminSession.json(endpoint, { action: "approve" }, "PATCH"))
+        .status,
+      200,
+    );
+    let totals = await getReferralTotals(String(referrer._id));
+    assert.equal(totals.expectedNaira, 1000);
+    assert.equal(totals.approvedNaira, 500);
+    assert.equal(totals.underReviewNaira, 500);
+    checked("expected earnings include pending and approved unpaid referrals");
+
+    const paidResults = await Promise.all([
+      adminSession.json(
+        endpoint,
+        { action: "mark_paid", paymentReference: "test-transfer-47" },
+        "PATCH",
+      ),
+      adminSession.json(
+        endpoint,
+        { action: "mark_paid", paymentReference: "duplicate-test" },
+        "PATCH",
+      ),
+    ]);
+    assert.deepEqual(
+      paidResults.map((value) => value.status).sort(),
+      [200, 400],
+    );
+    assert.equal(
+      (
+        await adminSession.json(
+          endpoint,
+          { action: "reject", reason: "Cannot reverse a paid record" },
+          "PATCH",
+        )
+      ).status,
+      400,
+    );
+    totals = await getReferralTotals(String(referrer._id));
+    assert.equal(totals.expectedNaira, 500);
+    assert.equal(totals.paidNaira, 500);
+    const paidUser = await User.findById(referred._id).orFail();
+    assert.ok(paidUser.referral?.paidAt);
+    assert.equal(String(paidUser.referral?.paidBy), String(admin._id));
+    assert.equal(paidUser.referral?.history.length, 2);
+    assert.equal(
+      await AuditLog.countDocuments({ action: "referral.mark_paid" }),
+      1,
+    );
+    checked(
+      "concurrent payment recording is single-use, audited and moves expected earnings into paid",
+    );
+
+    const googleEndpoint = `/api/admin/referrals/${googleUser._id}`;
+    assert.equal(
+      (await adminSession.json(googleEndpoint, { action: "reject" }, "PATCH"))
+        .status,
+      400,
+    );
+    assert.equal(
+      (
+        await adminSession.json(
+          googleEndpoint,
+          { action: "reject", reason: "Duplicate business account" },
+          "PATCH",
+        )
+      ).status,
+      200,
+    );
+    totals = await getReferralTotals(String(referrer._id));
+    assert.equal(totals.expectedNaira, 0);
+    assert.equal(totals.paidNaira, 500);
+    assert.equal(totals.rejected, 1);
+    assert.equal(
+      (
+        await adminSession.json(
+          googleEndpoint,
+          { action: "mark_paid" },
+          "PATCH",
+        )
+      ).status,
+      400,
+    );
+    checked(
+      "rejected referrals require a reason and contribute ₦0 to expected payments",
+    );
+
+    const memberHtml = await (await member.fetch("/account/referrals")).text();
+    assert.match(memberHtml, /Chisom Referred/);
+    assert.match(memberHtml, /Duplicate business account/);
+    assert.match(memberHtml, /Paid so far/);
+    assert.doesNotMatch(memberHtml, /test-transfer-47/);
+    const independentHtml = await (
+      await unrelated.fetch("/account/referrals")
+    ).text();
+    assert.doesNotMatch(
+      independentHtml,
+      /Chisom Referred|Duplicate business account/,
+    );
+    const proPage = await member.fetch("/pro/referrals");
+    assert.equal(proPage.status, 200);
+    const profilePage = await adminSession.fetch(
+      `/admin/users/${googleUser._id}`,
+    );
+    assert.equal(profilePage.status, 200);
+    assert.match(await profilePage.text(), /google@example.test/);
+    const privateProfile = await member.fetch(`/admin/users/${googleUser._id}`);
+    assert.ok([303, 307].includes(privateProfile.status));
+    const adminHtml = await (
+      await adminSession.fetch("/admin/referrals")
+    ).text();
+    assert.match(adminHtml, /Review profile/);
+    assert.match(adminHtml, /test-transfer-47/);
+    checked(
+      "member and professional dashboards, admin profile links and referral privacy work over real HTTP",
+    );
+    await User.updateOne({ _id: other._id }, { $set: { status: "suspended" } });
+    await assert.rejects(resolveReferrer(other.email));
+    assert.equal((await getReferralTotals(String(other._id))).total, 0);
+    assert.equal(
+      referralTotals([{ status: "rejected", amountNaira: 1500, count: 3 }])
+        .expectedNaira,
+      0,
+    );
+    await assert.rejects(
+      decideReferral(String(googleUser._id), String(admin._id), {
+        action: "approve",
+      }),
+    );
+    checked(
+      "suspended referrers, terminal states and rejected totals stay excluded",
+    );
+    console.log(
+      `\n${assertions} referral integration groups passed in isolated database ${database}.`,
+    );
+  } catch (error) {
+    console.error("Test server output:\n" + output);
+    throw error;
+  } finally {
+    server.kill();
+    await Promise.race([
+      once(server, "exit"),
+      new Promise((resolve) => setTimeout(resolve, 5000)),
+    ]);
+    if (
+      mongoose.connection.db?.databaseName === database &&
+      database.startsWith("fixxam_referral_test_")
+    ) {
+      await mongoose.connection.db.dropDatabase();
+    }
+    await disconnectDB();
+  }
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

@@ -13,6 +13,7 @@ import { ROUTES, type ArtisanStatus } from "@/lib/constants";
 import { connectDB } from "@/lib/db";
 import { profileCompleteness } from "@/lib/validation/artisan";
 import { Lead } from "@/models/lead";
+import { ReferralOverview } from "@/components/referrals/overview";
 
 export const metadata: Metadata = {
   title: "Professional dashboard",
@@ -87,6 +88,8 @@ export default async function ProOverviewPage() {
           Everything about how customers find and reach you.
         </p>
       </div>
+
+      <ReferralOverview userId={user.id} href="/pro/referrals" />
 
       <ArtisanStatusBanner
         status={profile.status as ArtisanStatus}

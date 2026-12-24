@@ -8,6 +8,7 @@ import { requireUser } from "@/lib/auth/session";
 import { ROUTES } from "@/lib/constants";
 import { connectDB } from "@/lib/db";
 import { Lead } from "@/models/lead";
+import { ReferralOverview } from "@/components/referrals/overview";
 
 export const metadata: Metadata = {
   title: "My account",
@@ -30,6 +31,8 @@ export default async function AccountPage() {
         </h1>
         <p className="text-muted-foreground text-sm">{user.email}</p>
       </div>
+
+      <ReferralOverview userId={user.id} href="/account/referrals" />
 
       <Card className="border-primary/20 bg-accent/30">
         <CardContent className="flex flex-wrap items-center justify-between gap-4">
