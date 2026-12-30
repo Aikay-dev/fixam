@@ -1,5 +1,12 @@
 import type { Metadata } from "next";
-import { CheckCircle2, Circle, Eye, Phone, Star, TrendingUp } from "lucide-react";
+import {
+  CheckCircle2,
+  Circle,
+  Eye,
+  Phone,
+  Star,
+  TrendingUp,
+} from "lucide-react";
 import type { Types } from "mongoose";
 import Link from "next/link";
 
@@ -14,6 +21,7 @@ import { connectDB } from "@/lib/db";
 import { profileCompleteness } from "@/lib/validation/artisan";
 import { Lead } from "@/models/lead";
 import { ReferralOverview } from "@/components/referrals/overview";
+import { DashboardHeading } from "@/components/dashboard/heading";
 
 export const metadata: Metadata = {
   title: "Professional dashboard",
@@ -80,14 +88,12 @@ export default async function ProOverviewPage() {
 
   return (
     <div className="mx-auto grid max-w-5xl gap-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">
-          {profile.displayName || "Your dashboard"}
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          Everything about how customers find and reach you.
-        </p>
-      </div>
+      <DashboardHeading
+        name={profile.displayName || user.name || "Your account"}
+        title={profile.displayName || "Your dashboard"}
+        image={profile.avatar?.url || user.image}
+        description="Everything about how customers find and reach you."
+      />
 
       <ReferralOverview userId={user.id} href="/pro/referrals" />
 
@@ -171,7 +177,9 @@ export default async function ProOverviewPage() {
 
           <Button asChild className="justify-self-start">
             <Link href={ROUTES.proProfile}>
-              {completeness.percent === 100 ? "Edit profile" : "Complete profile"}
+              {completeness.percent === 100
+                ? "Edit profile"
+                : "Complete profile"}
             </Link>
           </Button>
         </CardContent>
@@ -182,11 +190,13 @@ export default async function ProOverviewPage() {
           <CardContent className="flex flex-wrap items-center gap-3 pt-6">
             <TrendingUp className="size-5 shrink-0 text-emerald-600" />
             <p className="min-w-0 flex-1 text-sm">
-              Fixxam is free for professionals in this phase — no joining fee, no
-              commission, no charge when a customer contacts you.
+              Fixxam is free for professionals in this phase — no joining fee,
+              no commission, no charge when a customer contacts you.
             </p>
             <Button asChild variant="outline" size="sm">
-              <Link href={`/professionals/${profile.slug}`}>View public profile</Link>
+              <Link href={`/professionals/${profile.slug}`}>
+                View public profile
+              </Link>
             </Button>
           </CardContent>
         </Card>

@@ -38,12 +38,7 @@ export default async function AccountLayout({
   await requireUser(ROUTES.account);
 
   return (
-    <DashboardShell
-      nav={nav}
-      title="My account"
-      homeHref="/account"
-      mobilePrimary={{ href: "/account/contacts", label: "Contacts" }}
-    >
+    <DashboardShell nav={nav} title="My account" homeHref="/account">
       {children}
     </DashboardShell>
   );

@@ -68,12 +68,7 @@ export default async function ProLayout({
   }
 
   return (
-    <DashboardShell
-      nav={nav}
-      title="Professional dashboard"
-      homeHref="/pro"
-      mobilePrimary={{ href: "/pro/leads", label: "Leads" }}
-    >
+    <DashboardShell nav={nav} title="Professional dashboard" homeHref="/pro">
       {children}
     </DashboardShell>
   );

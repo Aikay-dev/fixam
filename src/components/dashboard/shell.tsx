@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
 import { Logo } from "@/components/brand/logo";
-import { MobileNavigation } from "@/components/navigation/mobile-navigation";
+import { AppMobileNavigation } from "@/components/navigation/app-mobile-navigation";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -30,20 +30,18 @@ export type NavItem = {
 /**
  * Shared dashboard chrome for /pro, /account and /admin.
  *
- * Below `lg`, primary destinations stay in reach in a bottom bar. The remaining
- * pages are available in the keyboard-accessible slide-over menu.
+ * Below `lg`, the same bottom tabs follow members across the site. Dashboard
+ * sections are available in the keyboard-accessible slide-over menu.
  */
 export function DashboardShell({
   nav,
   title,
   homeHref,
-  mobilePrimary,
   children,
 }: {
   nav: NavItem[];
   title: string;
   homeHref: string;
-  mobilePrimary: { href: string; label: string };
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -58,14 +56,6 @@ export function DashboardShell({
     label: "Home",
     icon: <House className="size-4" />,
   };
-  const primary = nav.find((item) => item.href === mobilePrimary.href);
-  const referral = nav.find((item) => item.href.endsWith("/referrals"));
-  const mobileLinks = [home, nav[0], primary, referral].filter(
-    (item): item is NavItem => Boolean(item),
-  );
-  const extraPageActive =
-    !mobileLinks.some((item) => isActive(item.href)) &&
-    nav.some((item) => isActive(item.href));
 
   const navList = (
     <nav aria-label={`${title} navigation`} className="grid gap-1">
@@ -141,29 +131,7 @@ export function DashboardShell({
           <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
             {children}
           </main>
-          <MobileNavigation
-            items={[
-              ...mobileLinks.map((item) => ({
-                href: item.href,
-                label:
-                  item.href === mobilePrimary.href
-                    ? mobilePrimary.label
-                    : item.label === "My referrals"
-                      ? "Referrals"
-                      : item.label,
-                icon: item.icon,
-                badge: item.badge,
-                active: isActive(item.href),
-              })),
-              {
-                label: "Menu",
-                icon: <Menu />,
-                onSelect: () => setOpen(true),
-                expanded: open,
-                active: open || extraPageActive,
-              },
-            ]}
-          />
+          <AppMobileNavigation />
         </div>
       </div>
     </Sheet>

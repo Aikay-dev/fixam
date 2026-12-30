@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { Logo } from "@/components/brand/logo";
+import { AppMobileNavigation } from "@/components/navigation/app-mobile-navigation";
 import { SITE } from "@/lib/constants";
 
 export default function AuthLayout({
@@ -27,6 +28,7 @@ export default function AuthLayout({
           Privacy
         </Link>
       </footer>
+      <AppMobileNavigation />
     </div>
   );
 }

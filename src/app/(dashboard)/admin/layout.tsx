@@ -104,12 +104,7 @@ export default async function AdminLayout({
   ];
 
   return (
-    <DashboardShell
-      nav={nav}
-      title="Admin"
-      homeHref="/admin"
-      mobilePrimary={{ href: "/admin/professionals", label: "Review" }}
-    >
+    <DashboardShell nav={nav} title="Admin" homeHref="/admin">
       {children}
     </DashboardShell>
   );

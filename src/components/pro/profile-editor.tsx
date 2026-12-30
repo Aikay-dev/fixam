@@ -11,6 +11,7 @@ import {
   type UploadedImage,
 } from "@/components/pro/image-uploader";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -124,21 +125,28 @@ function SectionCard({
 }
 
 const steps = [
+  "Photos",
   "About you",
   "Services",
   "Contact",
   "Location",
   "Review",
 ] as const;
-const order: SectionKey[] = ["basics", "trades", "contact", "location"];
+const REVIEW_STEP = steps.length - 1;
+const order: SectionKey[] = [
+  "media",
+  "basics",
+  "trades",
+  "contact",
+  "location",
+];
 
-function resumeStep(p: OwnerArtisan) {
-  if (p.displayName.trim().length < 2) return 0;
-  if (!p.tradeIds.length)
-    return !p.bio && !p.phone && !p.yearsExperience ? 0 : 1;
-  if (!p.phone) return 2;
-  if (!p.location.stateId || !p.location.lgaId) return 3;
-  return 4;
+function firstIncompleteStep(p: OwnerArtisan) {
+  if (p.displayName.trim().length < 2) return 1;
+  if (!p.tradeIds.length) return 2;
+  if (!p.phone) return 3;
+  if (!p.location.stateId || !p.location.lgaId) return 4;
+  return REVIEW_STEP;
 }
 
 export function ProfileEditor({
@@ -153,13 +161,14 @@ export function ProfileEditor({
   referralRequired?: boolean;
 }) {
   const { refresh: refreshReferral } = useReferralOnboarding();
+  const router = useRouter();
   const [profile, setProfile] = useState(initialProfile);
   const [saving, setSaving] = useState<SectionKey | null>(null);
   const [saved, setSaved] = useState<SectionKey | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const guided = profile.status === "draft" || profile.status === "rejected";
-  const [step, setStep] = useState(() => resumeStep(initialProfile));
+  const [step, setStep] = useState(0);
   const [query, setQuery] = useState("");
   const [loadError, setLoadError] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -262,9 +271,10 @@ export function ProfileEditor({
       setSaved(section);
       if (section === "media" && referralRequired)
         await refreshReferral().catch(() => undefined);
+      if (section === "media") router.refresh();
       if (guided) {
         const index = order.indexOf(section);
-        goTo(index < 0 ? 4 : index + 1);
+        goTo(index < 0 ? REVIEW_STEP : index + 1);
       }
       setTimeout(() => setSaved((s) => (s === section ? null : s)), 2500);
     } catch (error) {
@@ -275,7 +285,8 @@ export function ProfileEditor({
   }
 
   async function submitForReview() {
-    if (saving || submitting || resumeStep(profile) !== 4) return;
+    if (saving || submitting || firstIncompleteStep(profile) !== REVIEW_STEP)
+      return;
     setSubmitting(true);
     try {
       const response = await fetch("/api/me/profile/submit", {
@@ -335,12 +346,14 @@ export function ProfileEditor({
     return {
       locked: !editable,
       saveLabel: guided
-        ? index > 4
+        ? index > REVIEW_STEP
           ? "Save and return"
           : "Save and continue"
         : "Save",
       back:
-        guided && index > 0 ? () => goTo(index > 4 ? 4 : index - 1) : undefined,
+        guided && index > 0
+          ? () => goTo(index > REVIEW_STEP ? REVIEW_STEP : index - 1)
+          : undefined,
     };
   }
 
@@ -361,16 +374,23 @@ export function ProfileEditor({
           <div className="flex items-center justify-between gap-2 text-sm">
             <span className="font-semibold">
               {step < steps.length
-                ? "Step " + (step + 1) + " of 5 · " + steps[step]
+                ? "Step " +
+                  (step + 1) +
+                  " of " +
+                  steps.length +
+                  " · " +
+                  steps[step]
                 : "Optional details"}
             </span>
             <span className="text-muted-foreground">Private draft</span>
           </div>
-          <Progress value={Math.min(step + 1, 5) * 20} />
+          <Progress
+            value={(Math.min(step + 1, steps.length) / steps.length) * 100}
+          />
           <p className="text-muted-foreground text-sm">
-            {step === 4
+            {step === REVIEW_STEP
               ? "Check your saved details before sending them to Fixxam."
-              : step > 4
+              : step > REVIEW_STEP
                 ? "Save to include these changes. Back returns to your saved details."
                 : "Save each step as you go. You can finish later from My listing."}
           </p>
@@ -400,6 +420,68 @@ export function ProfileEditor({
       {(!guided || step === 0) && (
         <SectionCard
           {...controls(0)}
+          title="Photos"
+          description={
+            referralRequired
+              ? "A profile photo (DP) and at least 3 different work photos are compulsory for your referral reward."
+              : "Your face, and pictures of work you've finished."
+          }
+          saving={saving === "media"}
+          saved={saved === "media"}
+          onSave={() =>
+            save("media", {
+              media: {
+                avatar: avatar
+                  ? {
+                      publicId: avatar.publicId,
+                      url: avatar.url,
+                      caption: avatar.caption,
+                      width: avatar.width,
+                      height: avatar.height,
+                      order: 0,
+                    }
+                  : null,
+                portfolio: portfolio.map((p, i) => ({
+                  publicId: p.publicId,
+                  url: p.url,
+                  caption: p.caption,
+                  width: p.width,
+                  height: p.height,
+                  order: i,
+                })),
+              },
+            })
+          }
+        >
+          {referralRequired ? (
+            <div className="rounded-lg border border-primary/20 bg-accent/30 p-3">
+              <ReferralPhotoChecklist
+                photos={referralPhotoRequirements({ avatar, portfolio })}
+              />
+              <p className="text-muted-foreground mt-2 text-xs">
+                Save your photos to update referral eligibility.
+              </p>
+            </div>
+          ) : null}
+          <AvatarUploader
+            value={avatar}
+            onChange={setAvatar}
+            disabled={!editable}
+          />
+          <div className="border-t pt-4">
+            <p className="mb-3 text-sm font-medium">Work you&apos;ve done</p>
+            <PortfolioUploader
+              value={portfolio}
+              onChange={setPortfolio}
+              disabled={!editable}
+            />
+          </div>
+        </SectionCard>
+      )}
+
+      {(!guided || step === 1) && (
+        <SectionCard
+          {...controls(1)}
           title="About you"
           description="This is the name and description customers see."
           saving={saving === "basics"}
@@ -458,9 +540,9 @@ export function ProfileEditor({
         </SectionCard>
       )}
 
-      {(!guided || step === 1) && (
+      {(!guided || step === 2) && (
         <SectionCard
-          {...controls(1)}
+          {...controls(2)}
           title="What you do"
           description="Pick every service you actually offer — customers search by service."
           saving={saving === "trades"}
@@ -546,9 +628,9 @@ export function ProfileEditor({
         </SectionCard>
       )}
 
-      {(!guided || step === 2) && (
+      {(!guided || step === 3) && (
         <SectionCard
-          {...controls(2)}
+          {...controls(3)}
           title="How customers reach you"
           description="Your number stays hidden until someone signs up and chooses you."
           saving={saving === "contact"}
@@ -600,9 +682,9 @@ export function ProfileEditor({
         </SectionCard>
       )}
 
-      {(!guided || step === 3) && (
+      {(!guided || step === 4) && (
         <SectionCard
-          {...controls(3)}
+          {...controls(4)}
           title="Where you work"
           saving={saving === "location"}
           saved={saved === "location"}
@@ -721,68 +803,6 @@ export function ProfileEditor({
         </SectionCard>
       )}
 
-      {(!guided || step === 5) && (
-        <SectionCard
-          {...controls(5)}
-          title="Photos"
-          description={
-            referralRequired
-              ? "A profile photo (DP) and at least 3 different work photos are compulsory for your referral reward."
-              : "Your face, and pictures of work you've finished."
-          }
-          saving={saving === "media"}
-          saved={saved === "media"}
-          onSave={() =>
-            save("media", {
-              media: {
-                avatar: avatar
-                  ? {
-                      publicId: avatar.publicId,
-                      url: avatar.url,
-                      caption: avatar.caption,
-                      width: avatar.width,
-                      height: avatar.height,
-                      order: 0,
-                    }
-                  : null,
-                portfolio: portfolio.map((p, i) => ({
-                  publicId: p.publicId,
-                  url: p.url,
-                  caption: p.caption,
-                  width: p.width,
-                  height: p.height,
-                  order: i,
-                })),
-              },
-            })
-          }
-        >
-          {referralRequired ? (
-            <div className="rounded-lg border border-primary/20 bg-accent/30 p-3">
-              <ReferralPhotoChecklist
-                photos={referralPhotoRequirements({ avatar, portfolio })}
-              />
-              <p className="text-muted-foreground mt-2 text-xs">
-                Save your photos to update referral eligibility.
-              </p>
-            </div>
-          ) : null}
-          <AvatarUploader
-            value={avatar}
-            onChange={setAvatar}
-            disabled={!editable}
-          />
-          <div className="border-t pt-4">
-            <p className="mb-3 text-sm font-medium">Work you&apos;ve done</p>
-            <PortfolioUploader
-              value={portfolio}
-              onChange={setPortfolio}
-              disabled={!editable}
-            />
-          </div>
-        </SectionCard>
-      )}
-
       {(!guided || step === 6) && (
         <SectionCard
           {...controls(6)}
@@ -829,7 +849,7 @@ export function ProfileEditor({
         </SectionCard>
       )}
 
-      {guided && step === 4 && (
+      {guided && step === REVIEW_STEP && (
         <Card>
           <CardHeader>
             <CardTitle>Review your listing</CardTitle>
@@ -838,12 +858,12 @@ export function ProfileEditor({
             <dl className="divide-y">
               {summary.map((value, i) => (
                 <div
-                  key={steps[i]}
+                  key={steps[i + 1]}
                   className="flex items-center justify-between gap-3 py-2"
                 >
                   <div className="min-w-0">
                     <dt className="text-muted-foreground text-xs">
-                      {steps[i]}
+                      {steps[i + 1]}
                     </dt>
                     <dd className="break-words font-medium">
                       {value || "Required"}
@@ -852,9 +872,9 @@ export function ProfileEditor({
                   <Button
                     type="button"
                     variant="link"
-                    aria-label={"Edit " + steps[i]}
+                    aria-label={"Edit " + steps[i + 1]}
                     disabled={!editable}
-                    onClick={() => goTo(i)}
+                    onClick={() => goTo(i + 1)}
                   >
                     Edit
                   </Button>
@@ -865,7 +885,7 @@ export function ProfileEditor({
               <Button
                 variant="outline"
                 disabled={!editable}
-                onClick={() => goTo(5)}
+                onClick={() => goTo(0)}
               >
                 {referralRequired
                   ? "Photos (required for referral)"
@@ -885,7 +905,9 @@ export function ProfileEditor({
             </p>
             <Button
               onClick={submitForReview}
-              disabled={!editable || resumeStep(profile) !== 4}
+              disabled={
+                !editable || firstIncompleteStep(profile) !== REVIEW_STEP
+              }
             >
               {submitting ? (
                 <Loader2 className="size-4 animate-spin" />
