@@ -44,7 +44,10 @@ export default async function AdminArtisansPage(
     ? (statusParam as ArtisanStatus)
     : "pending_review";
 
-  const page = Math.max(1, Number(Array.isArray(sp.page) ? sp.page[0] : sp.page) || 1);
+  const page = Math.max(
+    1,
+    Number(Array.isArray(sp.page) ? sp.page[0] : sp.page) || 1,
+  );
 
   /**
    * Work photos are only rendered while a decision is outstanding.
@@ -81,11 +84,13 @@ export default async function AdminArtisansPage(
   // Resolve the referenced names in one round trip each.
   const [owners, categories, states, lgas] = await Promise.all([
     User.find({ _id: { $in: profiles.map((p) => p.userId) } })
-      .select("email name createdAt")
+      .select("email name createdAt referral.referrerUserId")
       .lean()
       .exec(),
     Category.find({
-      _id: { $in: profiles.flatMap((p) => (p.trades ?? []).map((t) => t.categoryId)) },
+      _id: {
+        $in: profiles.flatMap((p) => (p.trades ?? []).map((t) => t.categoryId)),
+      },
     })
       .select("name")
       .lean()
@@ -103,6 +108,20 @@ export default async function AdminArtisansPage(
       .lean()
       .exec(),
   ]);
+
+  const referrers = await User.find({
+    _id: {
+      $in: owners
+        .map((owner) => owner.referral?.referrerUserId)
+        .filter(Boolean),
+    },
+  })
+    .select("name email")
+    .lean()
+    .exec();
+  const referrerById = new Map(
+    referrers.map((referrer) => [String(referrer._id), referrer]),
+  );
 
   const ownerById = new Map(owners.map((o) => [String(o._id), o]));
   const categoryById = new Map(categories.map((c) => [String(c._id), c.name]));
@@ -152,7 +171,8 @@ export default async function AdminArtisansPage(
             </p>
             {/* An empty default tab shouldn't look like a broken page when
                 there are plenty of professionals one tab across. */}
-            {status === "pending_review" && (countByStatus.approved ?? 0) > 0 ? (
+            {status === "pending_review" &&
+            (countByStatus.approved ?? 0) > 0 ? (
               <Button asChild variant="outline" className="mt-5">
                 <Link href="/admin/professionals?status=approved">
                   See {countByStatus.approved} live professional
@@ -166,13 +186,21 @@ export default async function AdminArtisansPage(
         <div className="grid gap-4">
           {profiles.map((profile) => {
             const owner = ownerById.get(String(profile.userId));
+            const referrerId = owner?.referral?.referrerUserId;
+            const referrer = referrerId
+              ? referrerById.get(String(referrerId))
+              : null;
             const trades = (profile.trades ?? [])
               .map((t) => categoryById.get(String(t.categoryId)))
               .filter(Boolean);
             const location = [
               profile.location?.areaText,
-              profile.location?.lgaId ? lgaById.get(String(profile.location.lgaId)) : null,
-              profile.location?.stateId ? stateById.get(String(profile.location.stateId)) : null,
+              profile.location?.lgaId
+                ? lgaById.get(String(profile.location.lgaId))
+                : null,
+              profile.location?.stateId
+                ? stateById.get(String(profile.location.stateId))
+                : null,
             ]
               .filter(Boolean)
               .join(", ");
@@ -215,8 +243,28 @@ export default async function AdminArtisansPage(
                         {owner?.email}
                       </p>
 
+                      <p className="text-muted-foreground mt-1 break-words text-sm">
+                        <span className="font-medium">Referred by:</span>{" "}
+                        {referrer ? (
+                          <Link
+                            href={`/admin/users/${referrer._id}`}
+                            className="text-foreground underline underline-offset-4"
+                          >
+                            {referrer.name
+                              ? `${referrer.name} (${referrer.email})`
+                              : referrer.email}
+                          </Link>
+                        ) : referrerId ? (
+                          "Referrer account unavailable"
+                        ) : (
+                          "None"
+                        )}
+                      </p>
+
                       <div className="text-muted-foreground mt-2 grid gap-0.5 text-sm">
-                        {trades.length ? <span>{trades.join(" · ")}</span> : null}
+                        {trades.length ? (
+                          <span>{trades.join(" · ")}</span>
+                        ) : null}
                         {location ? <span>{location}</span> : null}
                         {/* Admins see the number: they need it to sanity-check
                             that the professional is reachable before approving. */}
@@ -320,7 +368,9 @@ export default async function AdminArtisansPage(
             disabled={page <= 1}
           >
             {page > 1 ? (
-              <Link href={`/admin/professionals?status=${status}&page=${page - 1}`}>
+              <Link
+                href={`/admin/professionals?status=${status}&page=${page - 1}`}
+              >
                 Previous
               </Link>
             ) : (
@@ -339,7 +389,9 @@ export default async function AdminArtisansPage(
             disabled={page >= totalPages}
           >
             {page < totalPages ? (
-              <Link href={`/admin/professionals?status=${status}&page=${page + 1}`}>
+              <Link
+                href={`/admin/professionals?status=${status}&page=${page + 1}`}
+              >
                 Next
               </Link>
             ) : (

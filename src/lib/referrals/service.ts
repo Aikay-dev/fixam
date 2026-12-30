@@ -4,6 +4,7 @@ import { Types } from "mongoose";
 import { nanoid } from "nanoid";
 import { connectDB } from "@/lib/db";
 import { User } from "@/models/user";
+import { ArtisanProfile } from "@/models/artisan-profile";
 import { clientEnv, isProduction } from "@/lib/env";
 import { SITE } from "@/lib/constants";
 import {
@@ -193,6 +194,26 @@ export async function claimReferral(
       "A referrer is already saved or your 24-hour window has ended.",
       409,
     );
+  // The referrer may be added after this professional was approved earlier
+  // in the same 24-hour signup window. Apply that existing approval too.
+  const professional = await ArtisanProfile.findOne({
+    userId,
+    status: "approved",
+    reviewedBy: { $ne: null },
+  })
+    .select("reviewedBy")
+    .lean()
+    .exec();
+  if (professional?.reviewedBy) {
+    const { approveProfessionalReferral } = await import("./professional");
+    if (
+      await approveProfessionalReferral(userId, String(professional.reviewedBy))
+    ) {
+      return (
+        await User.findById(userId).select("referral").lean().orFail().exec()
+      ).referral;
+    }
+  }
   return updated.referral;
 }
 

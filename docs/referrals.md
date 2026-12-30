@@ -23,11 +23,10 @@ references and admin account details are not shown to members.
 
 The account and professional overview screens also show earnings:
 
-- **Expected payment** = pending + approved unpaid rewards. Pending rewards
-  are subject to review. The dashboard separates under-review and approved
-  amounts.
+- **Expected payment** = approved, unpaid rewards only. Pending referrals
+  appear separately as **Under review** and do not count toward expected payment.
 - **Paid so far** = rewards an admin has recorded as paid.
-- **Rejected** rewards contribute **₦0** to expected and paid totals.
+- **Pending** and **rejected** rewards contribute **₦0** to expected and paid totals.
 
 ## Personal invite links
 
@@ -50,8 +49,17 @@ private admin profile (`/admin/users/[id]`), including professional details,
 portfolio, credentials, email verification and signup method. Accounts without
 a professional listing still have a reviewable account profile.
 
+**Admin → Professionals** also shows **Referred by** on every professional's
+card, with the referrer's name and email linking to their private admin account
+profile. Professionals without an attribution show **None**.
+
 1. Review the person and their referrer to confirm the referral is genuine.
-2. **Approve referral** after both accounts have active, verified emails.
+2. Approving a professional on **Admin → Professionals** automatically approves
+   their pending referral after both accounts have active, verified emails.
+   No separate referral approval is needed for that professional. Referrals for
+   accounts without a professional listing can still be approved in Referrals.
+   A referral added within the 24-hour window also uses an existing admin
+   approval of that member's professional listing.
 3. Pay the referrer **₦500 manually** outside Fixxam.
 4. Choose **Record payment**, optionally enter a payment reference, and confirm
    the payment has been made. This action records a payment only; it does not
@@ -60,6 +68,8 @@ a professional listing still have a reviewable account profile.
 Pending and approved unpaid referrals may instead be **Rejected**, with a
 required reason visible to the referrer. Paid and rejected records are final;
 the UI and API do not allow them to be paid again or silently reversed.
+Approving or reapproving a professional never revives a rejected referral or
+creates another reward for a referral that has already been paid.
 
 Review and payment writes use conditional updates. Their history, actor and
 timestamp are saved atomically with the referral, and also written to the

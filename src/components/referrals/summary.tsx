@@ -12,11 +12,17 @@ export function ReferralSummary({ totals }: { totals: ReferralTotals }) {
           {formatNaira(totals.expectedNaira)}
         </p>
         <p className="text-muted-foreground mt-2 text-xs leading-relaxed">
-          {formatNaira(totals.underReviewNaira)} under review ·{" "}
-          {formatNaira(totals.approvedNaira)} approved and unpaid
+          {totals.approved} approved, unpaid referral
+          {totals.approved === 1 ? "" : "s"}
         </p>
         <p className="text-muted-foreground mt-1 text-xs">
-          Subject to review. Rejected and paid referrals are excluded.
+          Pending, rejected and paid referrals are excluded.
+        </p>
+        <p className="text-muted-foreground mt-2 text-xs">
+          Under review: {totals.pending} referral
+          {totals.pending === 1 ? "" : "s"} ·{" "}
+          {formatNaira(totals.underReviewNaira)}. Not included in expected
+          payment.
         </p>
       </div>
       <div className="border-t pt-5 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-6">

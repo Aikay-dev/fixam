@@ -73,6 +73,7 @@ async function main() {
   const { connectDB, disconnectDB, mongoose } = await import("../src/lib/db");
   const { User } = await import("../src/models/user");
   const { AuditLog } = await import("../src/models/moderation");
+  const { ArtisanProfile } = await import("../src/models/artisan-profile");
   const { hashPassword } = await import("../src/lib/auth/password");
   const { syncGoogleUser } = await import("../src/lib/auth/google-user");
   const {
@@ -190,7 +191,7 @@ async function main() {
     assert.equal(referred.referral?.status, "pending");
     assert.equal(
       (await getReferralTotals(String(referrer._id))).expectedNaira,
-      500,
+      0,
     );
     checked("email signup records exactly one pending ₦500 referral");
     response = await publicClient.json("/api/auth/register", {
@@ -333,16 +334,72 @@ async function main() {
       { _id: referred._id },
       { $set: { emailVerified: new Date() } },
     );
+    const [referredProfile] = await ArtisanProfile.create([
+      {
+        userId: referred._id,
+        displayName: "Chisom Referred Professional",
+        slug: "chisom-referral-test",
+        status: "draft",
+        phone: "+2348035550147",
+      },
+      {
+        userId: other._id,
+        displayName: "Independent Professional",
+        slug: "independent-referral-test",
+        status: "draft",
+        phone: "+2348035550148",
+      },
+    ]);
+    const professionalHtml = await (
+      await adminSession.fetch("/admin/professionals?status=draft")
+    ).text();
+    assert.match(professionalHtml, /Referred by:/);
+    assert.match(professionalHtml, /Ifeoma Referral \(ifeoma@example.test\)/);
+    assert.match(professionalHtml, new RegExp(`/admin/users/${referrer._id}`));
+    assert.match(professionalHtml, /None/);
+    checked("professional admin cards show the linked referrer or None");
+
     assert.equal(
-      (await adminSession.json(endpoint, { action: "approve" }, "PATCH"))
-        .status,
-      200,
+      (await getReferralTotals(String(referrer._id))).expectedNaira,
+      0,
     );
+    const approveProfileEndpoint = `/api/admin/artisans/${referredProfile._id}`;
+    response = await adminSession.json(
+      approveProfileEndpoint,
+      { action: "approve" },
+      "PATCH",
+    );
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).referralApproved, true);
     let totals = await getReferralTotals(String(referrer._id));
-    assert.equal(totals.expectedNaira, 1000);
+    assert.equal(totals.expectedNaira, 500);
     assert.equal(totals.approvedNaira, 500);
     assert.equal(totals.underReviewNaira, 500);
-    checked("expected earnings include pending and approved unpaid referrals");
+    assert.equal(
+      (await User.findById(referred._id).orFail()).referral?.status,
+      "approved",
+    );
+    assert.equal(
+      await AuditLog.countDocuments({ action: "referral.approve" }),
+      1,
+    );
+    checked(
+      "professional approval automatically approves its pending ₦500 reward; other pending referrals earn nothing yet",
+    );
+    response = await adminSession.json(
+      approveProfileEndpoint,
+      { action: "approve" },
+      "PATCH",
+    );
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).referralApproved, false);
+    assert.equal(
+      await AuditLog.countDocuments({ action: "referral.approve" }),
+      1,
+    );
+    checked(
+      "reapproving a professional cannot duplicate referral approval or earnings",
+    );
 
     const paidResults = await Promise.all([
       adminSession.json(
@@ -371,7 +428,7 @@ async function main() {
       400,
     );
     totals = await getReferralTotals(String(referrer._id));
-    assert.equal(totals.expectedNaira, 500);
+    assert.equal(totals.expectedNaira, 0);
     assert.equal(totals.paidNaira, 500);
     const paidUser = await User.findById(referred._id).orFail();
     assert.ok(paidUser.referral?.paidAt);
@@ -383,6 +440,23 @@ async function main() {
     );
     checked(
       "concurrent payment recording is single-use, audited and moves expected earnings into paid",
+    );
+    response = await adminSession.json(
+      approveProfileEndpoint,
+      { action: "approve" },
+      "PATCH",
+    );
+    assert.equal(response.status, 200);
+    assert.equal(
+      (await User.findById(referred._id).orFail()).referral?.status,
+      "paid",
+    );
+    assert.equal(
+      (await getReferralTotals(String(referrer._id))).expectedNaira,
+      0,
+    );
+    checked(
+      "professional reapproval preserves paid referrals without creating another payable reward",
     );
 
     const googleEndpoint = `/api/admin/referrals/${googleUser._id}`;
@@ -418,6 +492,29 @@ async function main() {
     checked(
       "rejected referrals require a reason and contribute ₦0 to expected payments",
     );
+    const rejectedProfessional = await ArtisanProfile.create({
+      userId: googleUser._id,
+      displayName: "Google Rejected Referral",
+      slug: "google-rejected-referral-test",
+      status: "pending_review",
+      phone: "+2348035550149",
+    });
+    response = await adminSession.json(
+      `/api/admin/artisans/${rejectedProfessional._id}`,
+      { action: "approve" },
+      "PATCH",
+    );
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).referralApproved, false);
+    assert.equal(
+      (await User.findById(googleUser._id).orFail()).referral?.status,
+      "rejected",
+    );
+    assert.equal(
+      (await getReferralTotals(String(referrer._id))).expectedNaira,
+      0,
+    );
+    checked("professional approval cannot revive a rejected referral");
 
     const memberHtml = await (await member.fetch("/account/referrals")).text();
     assert.match(memberHtml, /Chisom Referred/);
@@ -668,6 +765,30 @@ async function main() {
       "pending",
     );
     checked("simultaneous claims cannot overwrite the first saved referrer");
+
+    const approvedLate = await User.create({
+      name: "Already Approved Professional",
+      email: "approved-late@example.test",
+      emailVerified: new Date(),
+      passwordHash: hash,
+      authProviders: ["credentials"],
+    });
+    await ArtisanProfile.create({
+      userId: approvedLate._id,
+      displayName: approvedLate.name,
+      slug: "approved-late-referral-test",
+      status: "approved",
+      reviewedBy: admin._id,
+      phone: "+2348035550150",
+    });
+    const approvedLateReferral = await claimReferral(String(approvedLate._id), {
+      email: referrer.email,
+    });
+    assert.equal(approvedLateReferral?.status, "approved");
+    assert.equal(approvedLateReferral?.amountNaira, 500);
+    checked(
+      "a referral added within 24 hours also uses an existing professional approval",
+    );
 
     const loggedInLink = new Session();
     const existingNew = await User.create({

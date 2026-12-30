@@ -1,7 +1,14 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 
-import { badRequest, fail, notFound, ok, parseBody, serverError } from "@/lib/api";
+import {
+  badRequest,
+  fail,
+  notFound,
+  ok,
+  parseBody,
+  serverError,
+} from "@/lib/api";
 import { recordAudit, type AuditAction } from "@/lib/admin/audit";
 import { authenticateRequest } from "@/lib/auth/session";
 import { connectDB } from "@/lib/db";
@@ -13,6 +20,7 @@ import { ArtisanProfile } from "@/models/artisan-profile";
 import { Category } from "@/models/category";
 import { Lga, State } from "@/models/location";
 import { User } from "@/models/user";
+import { approveProfessionalReferral } from "@/lib/referrals/professional";
 
 /**
  * Moderation actions on an artisan profile.
@@ -37,7 +45,8 @@ const schema = z
     reason: z.string().trim().max(600).optional(),
   })
   .refine(
-    (v) => !["reject", "suspend"].includes(v.action) || Boolean(v.reason?.trim()),
+    (v) =>
+      !["reject", "suspend"].includes(v.action) || Boolean(v.reason?.trim()),
     { message: "Tell the artisan what to change.", path: ["reason"] },
   );
 
@@ -186,6 +195,15 @@ export async function PATCH(
       request,
     });
 
+    const referralApproved =
+      action === "approve"
+        ? await approveProfessionalReferral(
+            String(updated.userId),
+            auth.user.id,
+            request,
+          )
+        : false;
+
     // Tell the artisan. Queued — a slow mail provider must not hold up the
     // admin's queue.
     const owner = await User.findById(updated.userId)
@@ -212,6 +230,7 @@ export async function PATCH(
       status: updated.status,
       isVerified: updated.isVerified,
       isFeatured: updated.isFeatured,
+      referralApproved,
     });
   } catch (error) {
     console.error("[admin/artisans PATCH] failed", error);

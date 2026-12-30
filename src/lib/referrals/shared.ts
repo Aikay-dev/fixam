@@ -71,7 +71,7 @@ export function referralTotals(
     if (row.status === "approved") totals.approvedNaira += row.amountNaira;
     if (row.status === "paid") totals.paidNaira += row.amountNaira;
   }
-  totals.expectedNaira = totals.underReviewNaira + totals.approvedNaira;
+  totals.expectedNaira = totals.approvedNaira;
   return totals;
 }
 
