@@ -1,4 +1,13 @@
-import { LayoutDashboard, LogIn, Search, UserRound } from "lucide-react";
+import {
+  LayoutDashboard,
+  LogIn,
+  LogOut,
+  Phone,
+  Search,
+  ShieldCheck,
+  UserRound,
+  Wrench,
+} from "lucide-react";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
@@ -12,6 +21,9 @@ import {
 import { Logo } from "@/components/brand/logo";
 import { getSessionUser } from "@/lib/auth/session";
 import { ROUTES, SITE } from "@/lib/constants";
+
+const accountMenuItemClassName = "min-h-11 gap-3 px-3 py-2.5";
+const accountMenuIconClassName = "size-4 text-muted-foreground";
 
 export async function SiteHeader() {
   const user = await getSessionUser();
@@ -35,7 +47,12 @@ export async function SiteHeader() {
         </nav>
 
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
-          <Button asChild variant="ghost" size="icon" className="hidden min-[390px]:inline-flex lg:hidden">
+          <Button
+            asChild
+            variant="ghost"
+            size="icon"
+            className="hidden min-[390px]:inline-flex lg:hidden"
+          >
             <Link href={ROUTES.directory} aria-label="Find a professional">
               <Search className="size-4" />
             </Link>
@@ -43,7 +60,9 @@ export async function SiteHeader() {
 
           {user ? (
             <Button asChild size="sm" className="px-2 sm:px-3">
-              <Link href={isArtisan ? ROUTES.proProfile : ROUTES.listYourServices}>
+              <Link
+                href={isArtisan ? ROUTES.proProfile : ROUTES.listYourServices}
+              >
                 {isArtisan ? "My listing" : "List your services"}
               </Link>
             </Button>
@@ -58,36 +77,82 @@ export async function SiteHeader() {
                   </span>
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-52">
+              <DropdownMenuContent
+                align="end"
+                sideOffset={8}
+                className="w-64 max-w-[calc(100vw-2rem)] p-1.5"
+              >
                 {isArtisan ? (
-                  <DropdownMenuItem asChild>
+                  <DropdownMenuItem
+                    asChild
+                    className={accountMenuItemClassName}
+                  >
                     <Link href={ROUTES.pro}>
-                      <LayoutDashboard className="size-4" />
-                      Professional dashboard
+                      <LayoutDashboard
+                        aria-hidden="true"
+                        className={accountMenuIconClassName}
+                      />
+                      <span>Professional dashboard</span>
                     </Link>
                   </DropdownMenuItem>
                 ) : (
-                  <DropdownMenuItem asChild>
-                    <Link href={ROUTES.listYourServices}>List your services</Link>
+                  <DropdownMenuItem
+                    asChild
+                    className={accountMenuItemClassName}
+                  >
+                    <Link href={ROUTES.listYourServices}>
+                      <Wrench
+                        aria-hidden="true"
+                        className={accountMenuIconClassName}
+                      />
+                      <span>List your services</span>
+                    </Link>
                   </DropdownMenuItem>
                 )}
-                <DropdownMenuItem asChild>
-                  <Link href={ROUTES.accountContacts}>My contacts</Link>
+                <DropdownMenuItem asChild className={accountMenuItemClassName}>
+                  <Link href={ROUTES.accountContacts}>
+                    <Phone
+                      aria-hidden="true"
+                      className={accountMenuIconClassName}
+                    />
+                    <span>My contacts</span>
+                  </Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href={ROUTES.account}>Account</Link>
+                <DropdownMenuItem asChild className={accountMenuItemClassName}>
+                  <Link href={ROUTES.account}>
+                    <UserRound
+                      aria-hidden="true"
+                      className={accountMenuIconClassName}
+                    />
+                    <span>Account</span>
+                  </Link>
                 </DropdownMenuItem>
                 {isAdmin ? (
                   <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem asChild>
-                      <Link href={ROUTES.admin}>Admin</Link>
+                    <DropdownMenuSeparator className="mx-1 my-1.5" />
+                    <DropdownMenuItem
+                      asChild
+                      className={accountMenuItemClassName}
+                    >
+                      <Link href={ROUTES.admin}>
+                        <ShieldCheck
+                          aria-hidden="true"
+                          className={accountMenuIconClassName}
+                        />
+                        <span>Admin</span>
+                      </Link>
                     </DropdownMenuItem>
                   </>
                 ) : null}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link href="/api/auth/signout">Sign out</Link>
+                <DropdownMenuSeparator className="mx-1 my-1.5" />
+                <DropdownMenuItem asChild className={accountMenuItemClassName}>
+                  <Link href="/api/auth/signout">
+                    <LogOut
+                      aria-hidden="true"
+                      className={accountMenuIconClassName}
+                    />
+                    <span>Sign out</span>
+                  </Link>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -100,9 +165,7 @@ export async function SiteHeader() {
                 </Link>
               </Button>
               <Button asChild size="sm">
-                <Link href={ROUTES.listYourServices}>
-                  List your services
-                </Link>
+                <Link href={ROUTES.listYourServices}>List your services</Link>
               </Button>
             </>
           )}
