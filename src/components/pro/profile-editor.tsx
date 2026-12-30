@@ -26,6 +26,9 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import type { OwnerArtisan } from "@/lib/serializers/artisan";
+import { referralPhotoRequirements } from "@/lib/referrals/photos";
+import { ReferralPhotoChecklist } from "@/components/referrals/photo-requirements";
+import { useReferralOnboarding } from "@/components/referrals/onboarding";
 
 type CategoryGroup = {
   id: string;
@@ -142,11 +145,14 @@ export function ProfileEditor({
   initialProfile,
   categoryGroups,
   states,
+  referralRequired = false,
 }: {
   initialProfile: OwnerArtisan;
   categoryGroups: CategoryGroup[];
   states: StateOption[];
+  referralRequired?: boolean;
 }) {
+  const { refresh: refreshReferral } = useReferralOnboarding();
   const [profile, setProfile] = useState(initialProfile);
   const [saving, setSaving] = useState<SectionKey | null>(null);
   const [saved, setSaved] = useState<SectionKey | null>(null);
@@ -157,7 +163,6 @@ export function ProfileEditor({
   const [query, setQuery] = useState("");
   const [loadError, setLoadError] = useState(false);
   const [retry, setRetry] = useState(0);
-
 
   function goTo(index: number) {
     setStep(index);
@@ -255,6 +260,8 @@ export function ProfileEditor({
       const result = await patchProfile(body);
       setProfile(result.profile);
       setSaved(section);
+      if (section === "media" && referralRequired)
+        await refreshReferral().catch(() => undefined);
       if (guided) {
         const index = order.indexOf(section);
         goTo(index < 0 ? 4 : index + 1);
@@ -718,7 +725,11 @@ export function ProfileEditor({
         <SectionCard
           {...controls(5)}
           title="Photos"
-          description="Your face, and pictures of work you've finished."
+          description={
+            referralRequired
+              ? "A profile photo (DP) and at least 3 different work photos are compulsory for your referral reward."
+              : "Your face, and pictures of work you've finished."
+          }
           saving={saving === "media"}
           saved={saved === "media"}
           onSave={() =>
@@ -746,6 +757,16 @@ export function ProfileEditor({
             })
           }
         >
+          {referralRequired ? (
+            <div className="rounded-lg border border-primary/20 bg-accent/30 p-3">
+              <ReferralPhotoChecklist
+                photos={referralPhotoRequirements({ avatar, portfolio })}
+              />
+              <p className="text-muted-foreground mt-2 text-xs">
+                Save your photos to update referral eligibility.
+              </p>
+            </div>
+          ) : null}
           <AvatarUploader
             value={avatar}
             onChange={setAvatar}
@@ -846,7 +867,9 @@ export function ProfileEditor({
                 disabled={!editable}
                 onClick={() => goTo(5)}
               >
-                Photos (optional)
+                {referralRequired
+                  ? "Photos (required for referral)"
+                  : "Photos (optional)"}
               </Button>
               <Button
                 variant="outline"

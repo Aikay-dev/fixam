@@ -15,6 +15,8 @@ import { ArtisanProfile } from "@/models/artisan-profile";
 import { Category } from "@/models/category";
 import { Lga, State } from "@/models/location";
 import { User } from "@/models/user";
+import { referralPhotoRequirements } from "@/lib/referrals/photos";
+import { ReferralPhotoChecklist } from "@/components/referrals/photo-requirements";
 
 export const metadata: Metadata = {
   title: "Professionals",
@@ -260,6 +262,13 @@ export default async function AdminArtisansPage(
                           "None"
                         )}
                       </p>
+                      {referrerId ? (
+                        <div className="mt-2">
+                          <ReferralPhotoChecklist
+                            photos={referralPhotoRequirements(profile)}
+                          />
+                        </div>
+                      ) : null}
 
                       <div className="text-muted-foreground mt-2 grid gap-0.5 text-sm">
                         {trades.length ? (

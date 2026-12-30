@@ -11,6 +11,7 @@ import { ArtisanProfile } from "@/models/artisan-profile";
 import { Category } from "@/models/category";
 import { State, Lga } from "@/models/location";
 import { User } from "@/models/user";
+import { referralPhotoRequirements } from "@/lib/referrals/photos";
 
 export const metadata: Metadata = {
   title: "Account profile",
@@ -149,6 +150,7 @@ export default async function AdminUserProfile(
             userId={id}
             status={person.referral.status}
             amountNaira={person.referral.amountNaira}
+            photos={referralPhotoRequirements(profile)}
             eligible={Boolean(
               person.emailVerified &&
               person.status === "active" &&

@@ -14,6 +14,30 @@ referrer are refused. Paid/rejected referrals cannot be replaced either.
 Every referral starts **Pending review**, with a fixed **₦500** reward.
 Both customer and professional accounts can refer new members.
 
+## Required photos
+
+The **referred person** must complete a professional profile with a **profile
+photo (DP)** and **at least three different work photos** before their referral
+can be approved or paid. A Google account picture is not a substitute for the
+professional profile's uploaded DP. Duplicate portfolio entries do not count
+as separate work photos.
+
+Attribution is still saved immediately, so the member can upload photos after
+entering a referrer. The 24-hour limit applies to adding the referrer, not to
+completing their photos. Missing photos leave the referral pending rather than
+deleting the attribution.
+
+The requirement is checked server-side for manual approval, automatic approval
+and payment recording. Expected payment also checks the current photos: an
+approved unpaid referral with missing photos contributes **₦0** until they are
+restored. Payment history and already-paid totals are never rewritten when
+photos are removed later. Restoring photos on an already-approved listing
+automatically approves a pending referral once the other requirements are met.
+
+Admin screens, the referrer's history and the referred member's profile editor
+show photo progress and missing requirements. These conditions apply to
+referral rewards; ordinary listing submission still uses its existing rules.
+
 ## Member dashboards
 
 `/account/referrals` and `/pro/referrals` show the referred person's name,
@@ -23,7 +47,7 @@ references and admin account details are not shown to members.
 
 The account and professional overview screens also show earnings:
 
-- **Expected payment** = approved, unpaid rewards only. Pending referrals
+- **Expected payment** = approved, unpaid rewards with the required photos only. Pending referrals
   appear separately as **Under review** and do not count toward expected payment.
 - **Paid so far** = rewards an admin has recorded as paid.
 - **Pending** and **rejected** rewards contribute **₦0** to expected and paid totals.
@@ -55,9 +79,10 @@ profile. Professionals without an attribution show **None**.
 
 1. Review the person and their referrer to confirm the referral is genuine.
 2. Approving a professional on **Admin → Professionals** automatically approves
-   their pending referral after both accounts have active, verified emails.
+   their pending referral after both accounts have active, verified emails and
+   the referred professional has uploaded a DP and three distinct work photos.
    No separate referral approval is needed for that professional. Referrals for
-   accounts without a professional listing can still be approved in Referrals.
+   accounts without a complete professional photo set remain ineligible.
    A referral added within the 24-hour window also uses an existing admin
    approval of that member's professional listing.
 3. Pay the referrer **₦500 manually** outside Fixxam.

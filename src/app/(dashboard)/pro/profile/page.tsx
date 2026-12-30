@@ -8,6 +8,7 @@ import { connectDB } from "@/lib/db";
 import { toOwnerArtisan } from "@/lib/serializers/artisan";
 import { Category } from "@/models/category";
 import { State } from "@/models/location";
+import { User } from "@/models/user";
 
 export const metadata: Metadata = {
   title: "My profile",
@@ -20,7 +21,7 @@ export default async function ProProfilePage() {
 
   await connectDB();
 
-  const [categories, states] = await Promise.all([
+  const [categories, states, account] = await Promise.all([
     Category.find({ isActive: true })
       .select("name parentId order")
       .sort({ order: 1, name: 1 })
@@ -31,6 +32,7 @@ export default async function ProProfilePage() {
       .sort({ name: 1 })
       .lean()
       .exec(),
+    User.findById(user.id).select("referral.referrerUserId").lean().exec(),
   ]);
 
   const groups = categories
@@ -46,10 +48,13 @@ export default async function ProProfilePage() {
   return (
     <div className="mx-auto grid max-w-3xl gap-6">
       <h1 className="text-2xl font-bold tracking-tight">
-        {profile.status === "draft" ? "Set up your professional listing" : "My professional listing"}
+        {profile.status === "draft"
+          ? "Set up your professional listing"
+          : "My professional listing"}
       </h1>
 
       <ProfileEditor
+        referralRequired={Boolean(account?.referral)}
         initialProfile={toOwnerArtisan(profile)}
         categoryGroups={groups}
         states={states.map((s) => ({

@@ -7,6 +7,7 @@ import { User } from "@/models/user";
 import { ArtisanProfile } from "@/models/artisan-profile";
 import { clientEnv, isProduction } from "@/lib/env";
 import { SITE } from "@/lib/constants";
+import { referralPhotoRequirements, type ReferralPhotoProfile } from "./photos";
 import {
   referralDeadline,
   referralTotals,
@@ -128,6 +129,12 @@ export async function getReferralOnboarding(
         .lean()
         .exec()
     : null;
+  const professional = person.referral
+    ? await ArtisanProfile.findOne({ userId })
+        .select("avatar portfolio")
+        .lean()
+        .exec()
+    : null;
   return {
     userId,
     canClaim: inWindow && !person.referral,
@@ -141,6 +148,7 @@ export async function getReferralOnboarding(
       ? {
           name: referrer?.name || "Your referrer",
           status: person.referral.status,
+          photos: referralPhotoRequirements(professional),
         }
       : null,
   };
@@ -222,21 +230,52 @@ export async function getReferralTotals(referrerUserId?: string) {
   const match = referrerUserId
     ? { "referral.referrerUserId": new Types.ObjectId(referrerUserId) }
     : { "referral.referrerUserId": { $ne: null } };
-  const rows = await User.aggregate<{
-    _id: ReferralStatus;
-    count: number;
-    amountNaira: number;
+  const people = User.aggregate<{
+    referral: { status: ReferralStatus; amountNaira: number };
+    professional?: ReferralPhotoProfile | null;
   }>([
     { $match: match },
     {
-      $group: {
-        _id: "$referral.status",
-        count: { $sum: 1 },
-        amountNaira: { $sum: "$referral.amountNaira" },
+      $lookup: {
+        from: "artisanprofiles",
+        localField: "_id",
+        foreignField: "userId",
+        pipeline: [{ $project: { avatar: 1, portfolio: 1 } }],
+        as: "professional",
       },
     },
-  ]).exec();
-  return referralTotals(rows.map((row) => ({ ...row, status: row._id })));
+    {
+      $project: {
+        referral: 1,
+        professional: { $arrayElemAt: ["$professional", 0] },
+      },
+    },
+  ]).cursor();
+  const groups = new Map<
+    string,
+    {
+      status: ReferralStatus;
+      count: number;
+      amountNaira: number;
+      photoEligible: boolean;
+    }
+  >();
+  for await (const person of people) {
+    const photoEligible = referralPhotoRequirements(
+      person.professional,
+    ).complete;
+    const key = `${person.referral.status}:${photoEligible}`;
+    const row = groups.get(key) ?? {
+      status: person.referral.status,
+      count: 0,
+      amountNaira: 0,
+      photoEligible,
+    };
+    row.count++;
+    row.amountNaira += person.referral.amountNaira;
+    groups.set(key, row);
+  }
+  return referralTotals([...groups.values()]);
 }
 
 export type ReferralDecision = {
@@ -272,6 +311,15 @@ export async function decideReferral(
     throw new ReferralError("Enter a rejection reason for the referrer.");
   }
   if (action !== "reject") {
+    const professional = await ArtisanProfile.findOne({ userId })
+      .select("avatar portfolio")
+      .lean()
+      .exec();
+    if (!referralPhotoRequirements(professional).complete) {
+      throw new ReferralError(
+        "The referred professional must upload a profile photo (DP) and at least 3 different work photos before referral approval or payment.",
+      );
+    }
     const referrer = await User.findById(person.referral.referrerUserId)
       .select("status emailVerified")
       .lean()

@@ -12,6 +12,9 @@ import { ReferralSummary } from "./summary";
 import { ReferralPagination } from "./pagination";
 import { ReferralClaimCard } from "./onboarding";
 import { ReferralInviteLink } from "./invite-link";
+import { ArtisanProfile } from "@/models/artisan-profile";
+import { referralPhotoRequirements } from "@/lib/referrals/photos";
+import { ReferralPhotoChecklist } from "./photo-requirements";
 
 export async function MemberReferralsPage({
   page: pageParam,
@@ -35,6 +38,15 @@ export async function MemberReferralsPage({
     .limit(20)
     .lean()
     .exec();
+  const professionals = await ArtisanProfile.find({
+    userId: { $in: people.map((person) => person._id) },
+  })
+    .select("userId avatar portfolio")
+    .lean()
+    .exec();
+  const professionalByUserId = new Map(
+    professionals.map((profile) => [String(profile.userId), profile]),
+  );
 
   return (
     <div className="mx-auto grid max-w-4xl gap-6">
@@ -43,6 +55,10 @@ export async function MemberReferralsPage({
         <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
           Earn {formatNaira(REFERRAL_REWARD_NAIRA)} for each genuine referral
           approved by Fixxam. Payments are made manually.
+        </p>
+        <p className="text-muted-foreground mt-1 text-sm">
+          Each referred professional must have a profile photo (DP) and at least
+          3 different work photos to qualify.
         </p>
       </div>
       <ReferralClaimCard />
@@ -83,6 +99,9 @@ export async function MemberReferralsPage({
           <div className="divide-y rounded-xl border bg-card">
             {people.map((person) => {
               const referral = person.referral!;
+              const photos = referralPhotoRequirements(
+                professionalByUserId.get(String(person._id)),
+              );
               const [mailbox, domain] = person.email.split("@");
               return (
                 <article
@@ -114,12 +133,19 @@ export async function MemberReferralsPage({
                         {new Date(referral.paidAt).toLocaleDateString("en-NG")}
                       </p>
                     ) : null}
+                    {referral.status !== "paid" &&
+                    referral.status !== "rejected" ? (
+                      <div className="mt-2">
+                        <ReferralPhotoChecklist photos={photos} />
+                      </div>
+                    ) : null}
                   </div>
                   <div className="grid content-start justify-items-start gap-2 sm:justify-items-end">
                     <ReferralStatusBadge status={referral.status} />
                     <span className="text-sm font-semibold tabular-nums">
                       {formatNaira(
-                        referral.status === "rejected"
+                        referral.status === "rejected" ||
+                          (referral.status === "approved" && !photos.complete)
                           ? 0
                           : referral.amountNaira,
                       )}

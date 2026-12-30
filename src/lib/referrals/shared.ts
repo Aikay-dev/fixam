@@ -1,3 +1,5 @@
+import type { ReferralPhotoRequirements } from "./photos";
+
 export const REFERRAL_REWARD_NAIRA = 500;
 export const REFERRAL_WINDOW_MS = 24 * 60 * 60 * 1000;
 export const REFERRAL_LINK_COOKIE = "fixxam-referral-link";
@@ -9,7 +11,11 @@ export type ReferralOnboardingState = {
   expiresAt: string;
   shouldPrompt: boolean;
   hasInviteLink: boolean;
-  referral: { name: string; status: ReferralStatus } | null;
+  referral: {
+    name: string;
+    status: ReferralStatus;
+    photos: ReferralPhotoRequirements;
+  } | null;
 };
 
 export function referralDeadline(createdAt: Date) {
@@ -48,10 +54,17 @@ export type ReferralTotals = {
   underReviewNaira: number;
   approvedNaira: number;
   paidNaira: number;
+  payableApproved: number;
+  photoBlockedApproved: number;
 };
 
 export function referralTotals(
-  rows: { status: ReferralStatus; amountNaira: number; count: number }[],
+  rows: {
+    status: ReferralStatus;
+    amountNaira: number;
+    count: number;
+    photoEligible?: boolean;
+  }[],
 ): ReferralTotals {
   const totals: ReferralTotals = {
     total: 0,
@@ -63,12 +76,19 @@ export function referralTotals(
     underReviewNaira: 0,
     approvedNaira: 0,
     paidNaira: 0,
+    payableApproved: 0,
+    photoBlockedApproved: 0,
   };
   for (const row of rows) {
     totals.total += row.count;
     totals[row.status] += row.count;
     if (row.status === "pending") totals.underReviewNaira += row.amountNaira;
-    if (row.status === "approved") totals.approvedNaira += row.amountNaira;
+    if (row.status === "approved") {
+      if (row.photoEligible === true) {
+        totals.approvedNaira += row.amountNaira;
+        totals.payableApproved += row.count;
+      } else totals.photoBlockedApproved += row.count;
+    }
     if (row.status === "paid") totals.paidNaira += row.amountNaira;
   }
   totals.expectedNaira = totals.approvedNaira;

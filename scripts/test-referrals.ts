@@ -23,6 +23,16 @@ process.env.AUTH_URL = "http://localhost:3017";
 const BASE = "http://localhost:3017";
 const password = "referral-test-9482";
 const require = createRequire(import.meta.url);
+const testPhoto = (id: string) => ({
+  publicId: `referral-test/${id}`,
+  url: `https://res.cloudinary.com/fixxam-test/image/upload/${id}.jpg`,
+});
+const profilePhoto = testPhoto("profile");
+const workPhotos = [
+  testPhoto("work-1"),
+  testPhoto("work-2"),
+  testPhoto("work-3"),
+];
 
 class Session {
   jar = new Map<string, string>();
@@ -86,6 +96,8 @@ async function main() {
   } = await import("../src/lib/referrals/service");
   const { referralTotals } = await import("../src/lib/referrals/shared");
   const { registerSchema } = await import("../src/lib/validation/auth");
+  const { referralPhotoRequirements } =
+    await import("../src/lib/referrals/photos");
   await connectDB();
   assert.equal(mongoose.connection.db!.databaseName, database);
   const hash = await hashPassword(password);
@@ -160,6 +172,44 @@ async function main() {
     };
     const publicClient = new Session();
     assert.equal(registerSchema.parse(newUser).referrerEmail, referrer.email);
+    assert.equal(referralPhotoRequirements(null).complete, false);
+    assert.equal(
+      referralPhotoRequirements({ portfolio: workPhotos }).complete,
+      false,
+    );
+    assert.equal(
+      referralPhotoRequirements({
+        avatar: profilePhoto,
+        portfolio: workPhotos.slice(0, 2),
+      }).complete,
+      false,
+    );
+    assert.equal(
+      referralPhotoRequirements({
+        avatar: profilePhoto,
+        portfolio: [workPhotos[0], workPhotos[0], workPhotos[0]],
+      }).complete,
+      false,
+    );
+    assert.equal(
+      referralPhotoRequirements({
+        avatar: profilePhoto,
+        portfolio: [
+          workPhotos[0],
+          { ...workPhotos[0], publicId: "different-id" },
+          workPhotos[1],
+        ],
+      }).complete,
+      false,
+    );
+    assert.equal(
+      referralPhotoRequirements({ avatar: profilePhoto, portfolio: workPhotos })
+        .complete,
+      true,
+    );
+    checked(
+      "photo eligibility requires a real DP and three distinct work photos",
+    );
     assert.equal(
       registerSchema.safeParse({ ...newUser, referrerEmail: "not-an-email" })
         .success,
@@ -370,6 +420,60 @@ async function main() {
       "PATCH",
     );
     assert.equal(response.status, 200);
+    assert.equal((await response.json()).referralApproved, false);
+    assert.equal(
+      (await User.findById(referred._id).orFail()).referral?.status,
+      "pending",
+    );
+    assert.equal(
+      (await getReferralTotals(String(referrer._id))).expectedNaira,
+      0,
+    );
+    assert.equal(
+      (await adminSession.json(endpoint, { action: "approve" }, "PATCH"))
+        .status,
+      400,
+    );
+    await ArtisanProfile.updateOne(
+      { _id: referredProfile._id },
+      { $set: { portfolio: workPhotos } },
+    );
+    assert.equal(
+      (await adminSession.json(endpoint, { action: "approve" }, "PATCH"))
+        .status,
+      400,
+    );
+    await ArtisanProfile.updateOne(
+      { _id: referredProfile._id },
+      { $set: { avatar: profilePhoto, portfolio: workPhotos.slice(0, 2) } },
+    );
+    assert.equal(
+      (await adminSession.json(endpoint, { action: "approve" }, "PATCH"))
+        .status,
+      400,
+    );
+    await ArtisanProfile.updateOne(
+      { _id: referredProfile._id },
+      { $set: { portfolio: [workPhotos[0], workPhotos[0], workPhotos[0]] } },
+    );
+    assert.equal(
+      (await adminSession.json(endpoint, { action: "approve" }, "PATCH"))
+        .status,
+      400,
+    );
+    checked(
+      "professional approval cannot approve a referral with missing DP, too few photos or repeated work photos",
+    );
+    await ArtisanProfile.updateOne(
+      { _id: referredProfile._id },
+      { $set: { portfolio: workPhotos } },
+    );
+    response = await adminSession.json(
+      approveProfileEndpoint,
+      { action: "approve" },
+      "PATCH",
+    );
+    assert.equal(response.status, 200);
     assert.equal((await response.json()).referralApproved, true);
     let totals = await getReferralTotals(String(referrer._id));
     assert.equal(totals.expectedNaira, 500);
@@ -399,6 +503,43 @@ async function main() {
     );
     checked(
       "reapproving a professional cannot duplicate referral approval or earnings",
+    );
+
+    await ArtisanProfile.updateOne(
+      { _id: referredProfile._id },
+      { $set: { avatar: null } },
+    );
+    totals = await getReferralTotals(String(referrer._id));
+    assert.equal(totals.expectedNaira, 0);
+    assert.equal(totals.photoBlockedApproved, 1);
+    assert.equal(
+      (await adminSession.json(endpoint, { action: "mark_paid" }, "PATCH"))
+        .status,
+      400,
+    );
+    await ArtisanProfile.updateOne(
+      { _id: referredProfile._id },
+      { $set: { avatar: profilePhoto, portfolio: workPhotos.slice(0, 2) } },
+    );
+    assert.equal(
+      (await getReferralTotals(String(referrer._id))).expectedNaira,
+      0,
+    );
+    assert.equal(
+      (await adminSession.json(endpoint, { action: "mark_paid" }, "PATCH"))
+        .status,
+      400,
+    );
+    await ArtisanProfile.updateOne(
+      { _id: referredProfile._id },
+      { $set: { portfolio: workPhotos } },
+    );
+    assert.equal(
+      (await getReferralTotals(String(referrer._id))).expectedNaira,
+      500,
+    );
+    checked(
+      "removing required photos excludes approved rewards from expected payment and blocks payment until restored",
     );
 
     const paidResults = await Promise.all([
@@ -440,6 +581,17 @@ async function main() {
     );
     checked(
       "concurrent payment recording is single-use, audited and moves expected earnings into paid",
+    );
+    await ArtisanProfile.updateOne(
+      { _id: referredProfile._id },
+      { $set: { avatar: null, portfolio: [] } },
+    );
+    assert.equal(
+      (await getReferralTotals(String(referrer._id))).paidNaira,
+      500,
+    );
+    checked(
+      "photo removal never rewrites payment history or already-paid earnings",
     );
     response = await adminSession.json(
       approveProfileEndpoint,
@@ -780,6 +932,8 @@ async function main() {
       status: "approved",
       reviewedBy: admin._id,
       phone: "+2348035550150",
+      avatar: profilePhoto,
+      portfolio: workPhotos,
     });
     const approvedLateReferral = await claimReferral(String(approvedLate._id), {
       email: referrer.email,
@@ -788,6 +942,44 @@ async function main() {
     assert.equal(approvedLateReferral?.amountNaira, 500);
     checked(
       "a referral added within 24 hours also uses an existing professional approval",
+    );
+
+    const completingPhotos = await User.create({
+      name: "Completing Photos",
+      email: "photos-complete@example.test",
+      emailVerified: new Date(),
+      roles: ["customer", "artisan"],
+      passwordHash: hash,
+      authProviders: ["credentials"],
+      referral: { referrerUserId: referrer._id },
+    });
+    await ArtisanProfile.create({
+      userId: completingPhotos._id,
+      displayName: completingPhotos.name,
+      slug: "photos-complete-test",
+      status: "approved",
+      reviewedBy: admin._id,
+      avatar: profilePhoto,
+      portfolio: workPhotos.slice(0, 2),
+    });
+    const photosSession = new Session();
+    await photosSession.signIn(completingPhotos.email);
+    response = await photosSession.json(
+      "/api/me/profile",
+      { media: { avatar: profilePhoto, portfolio: workPhotos } },
+      "PATCH",
+    );
+    assert.equal(response.status, 200);
+    assert.equal(
+      (await User.findById(completingPhotos._id).orFail()).referral?.status,
+      "approved",
+    );
+    const photoState = await (
+      await photosSession.fetch("/api/me/referral")
+    ).json();
+    assert.equal(photoState.referral.photos.complete, true);
+    checked(
+      "saving the last required work photo unlocks a pending referral on an already-approved listing",
     );
 
     const loggedInLink = new Session();

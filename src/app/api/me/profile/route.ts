@@ -14,6 +14,7 @@ import {
   profileUpdateSchema,
 } from "@/lib/validation/artisan";
 import { ArtisanProfile } from "@/models/artisan-profile";
+import { approveProfessionalReferral } from "@/lib/referrals/professional";
 
 /** The artisan's own profile — includes contact details and moderation state. */
 export async function GET() {
@@ -44,7 +45,10 @@ export async function GET() {
  * three steps later.
  */
 export async function PATCH(request: NextRequest) {
-  const auth = await authenticateRequest({ requireVerified: true, role: "artisan" });
+  const auth = await authenticateRequest({
+    requireVerified: true,
+    role: "artisan",
+  });
   if (!auth.ok) {
     return fail(auth.status, "Artisan account required.", auth.reason);
   }
@@ -56,7 +60,10 @@ export async function PATCH(request: NextRequest) {
 
   try {
     await connectDB();
-    const profile = await getOrCreateProfile(auth.user.id, auth.user.name ?? "");
+    const profile = await getOrCreateProfile(
+      auth.user.id,
+      auth.user.name ?? "",
+    );
 
     // A suspended profile is read-only until an admin lifts it.
     if (profile.status === "suspended") {
@@ -82,7 +89,9 @@ export async function PATCH(request: NextRequest) {
       // category on any lead created from a direct profile visit.
       const trades = input.trades.map((t, i) => ({
         categoryId: t.categoryId,
-        isPrimary: input.trades!.some((x) => x.isPrimary) ? t.isPrimary : i === 0,
+        isPrimary: input.trades!.some((x) => x.isPrimary)
+          ? t.isPrimary
+          : i === 0,
       }));
       const primaryCount = trades.filter((t) => t.isPrimary).length;
       if (primaryCount > 1) {
@@ -159,6 +168,15 @@ export async function PATCH(request: NextRequest) {
     ).exec();
 
     if (!updated) return serverError();
+
+    // Completing the photos after listing approval unlocks the pending reward.
+    if (input.media && updated.status === "approved" && updated.reviewedBy) {
+      await approveProfessionalReferral(
+        auth.user.id,
+        String(updated.reviewedBy),
+        request,
+      );
+    }
 
     // Keywords depend on trades and area, so refresh whenever either moved.
     if (input.trades || input.location) {

@@ -5,17 +5,21 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatNaira, type ReferralStatus } from "@/lib/referrals/shared";
+import type { ReferralPhotoRequirements } from "@/lib/referrals/photos";
+import { ReferralPhotoChecklist } from "@/components/referrals/photo-requirements";
 
 export function ReferralActions({
   userId,
   status,
   amountNaira,
   eligible,
+  photos,
 }: {
   userId: string;
   status: ReferralStatus;
   amountNaira: number;
   eligible: boolean;
+  photos: ReferralPhotoRequirements;
 }) {
   const router = useRouter();
   const id = useId();
@@ -58,6 +62,7 @@ export function ReferralActions({
 
   return (
     <div className="grid gap-3 border-t pt-4">
+      <ReferralPhotoChecklist photos={photos} />
       {!eligible ? (
         <p className="text-muted-foreground text-xs">
           Approval and payment require both accounts to be active with verified
@@ -96,7 +101,12 @@ export function ReferralActions({
             <Button
               type="submit"
               size="sm"
-              disabled={busy || (mode === "reject" && !note.trim())}
+              disabled={
+                busy ||
+                (mode === "reject"
+                  ? !note.trim()
+                  : !eligible || !photos.complete)
+              }
               variant={mode === "reject" ? "destructive" : "default"}
             >
               {busy
@@ -125,7 +135,7 @@ export function ReferralActions({
           {status === "pending" ? (
             <Button
               size="sm"
-              disabled={busy || !eligible}
+              disabled={busy || !eligible || !photos.complete}
               onClick={() => void submit("approve")}
             >
               {busy ? "Saving…" : "Approve referral"}
@@ -133,7 +143,7 @@ export function ReferralActions({
           ) : (
             <Button
               size="sm"
-              disabled={busy || !eligible}
+              disabled={busy || !eligible || !photos.complete}
               onClick={() => {
                 setMode("mark_paid");
                 setError("");

@@ -11,6 +11,7 @@ import {
 } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, fieldA11y } from "@/components/forms/field";
@@ -25,6 +26,7 @@ import {
   REFERRAL_LABELS,
   type ReferralOnboardingState,
 } from "@/lib/referrals/shared";
+import { ReferralPhotoChecklist } from "./photo-requirements";
 
 const ReferralContext = createContext<{
   state: ReferralOnboardingState | null;
@@ -185,6 +187,9 @@ export function ReferralOnboarding({ children }: { children: ReactNode }) {
               <p className="text-muted-foreground mt-1 text-sm">
                 {REFERRAL_LABELS[state.referral.status]}
               </p>
+              <div className="mt-3">
+                <ReferralPhotoChecklist photos={state.referral.photos} />
+              </div>
             </div>
           ) : null}
           {state?.canClaim ? (
@@ -265,6 +270,20 @@ export function ReferralClaimCard() {
         <p className="text-muted-foreground mt-1 text-sm">
           {state.referral.name} · {REFERRAL_LABELS[state.referral.status]}
         </p>
+        {state.referral.status !== "paid" &&
+        state.referral.status !== "rejected" ? (
+          <div className="mt-3 grid gap-2">
+            <ReferralPhotoChecklist photos={state.referral.photos} />
+            {!state.referral.photos.complete ? (
+              <Link
+                className="text-sm font-medium underline underline-offset-4"
+                href="/list-your-services"
+              >
+                Add the required photos to my profile
+              </Link>
+            ) : null}
+          </div>
+        ) : null}
       </section>
     );
   if (!state?.canClaim) return null;

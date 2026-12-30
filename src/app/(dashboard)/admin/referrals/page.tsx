@@ -16,6 +16,8 @@ import {
   type ReferralStatus,
 } from "@/lib/referrals/shared";
 import { User } from "@/models/user";
+import { ArtisanProfile } from "@/models/artisan-profile";
+import { referralPhotoRequirements } from "@/lib/referrals/photos";
 
 export const metadata: Metadata = {
   title: "Referrals",
@@ -58,6 +60,15 @@ export default async function AdminReferralsPage(
   const referrerById = new Map(
     referrers.map((person) => [String(person._id), person]),
   );
+  const professionals = await ArtisanProfile.find({
+    userId: { $in: people.map((person) => person._id) },
+  })
+    .select("userId avatar portfolio")
+    .lean()
+    .exec();
+  const professionalByUserId = new Map(
+    professionals.map((profile) => [String(profile.userId), profile]),
+  );
 
   return (
     <div className="mx-auto grid max-w-5xl gap-6">
@@ -98,6 +109,9 @@ export default async function AdminReferralsPage(
         <div className="grid gap-4">
           {people.map((person) => {
             const referral = person.referral!;
+            const photos = referralPhotoRequirements(
+              professionalByUserId.get(String(person._id)),
+            );
             const referrer = referrerById.get(String(referral.referrerUserId));
             const eligible = Boolean(
               person.emailVerified &&
@@ -114,7 +128,10 @@ export default async function AdminReferralsPage(
                   <ReferralStatusBadge status={referral.status} />
                   <span className="font-semibold tabular-nums">
                     {formatNaira(
-                      referral.status === "rejected" ? 0 : referral.amountNaira,
+                      referral.status === "rejected" ||
+                        (referral.status === "approved" && !photos.complete)
+                        ? 0
+                        : referral.amountNaira,
                     )}
                   </span>
                 </div>
@@ -194,6 +211,7 @@ export default async function AdminReferralsPage(
                   status={referral.status}
                   amountNaira={referral.amountNaira}
                   eligible={eligible}
+                  photos={photos}
                 />
               </article>
             );

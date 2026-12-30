@@ -12,9 +12,16 @@ export function ReferralSummary({ totals }: { totals: ReferralTotals }) {
           {formatNaira(totals.expectedNaira)}
         </p>
         <p className="text-muted-foreground mt-2 text-xs leading-relaxed">
-          {totals.approved} approved, unpaid referral
-          {totals.approved === 1 ? "" : "s"}
+          {totals.payableApproved} approved, eligible unpaid referral
+          {totals.payableApproved === 1 ? "" : "s"}
         </p>
+        {totals.photoBlockedApproved > 0 ? (
+          <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">
+            {totals.photoBlockedApproved} approved referral
+            {totals.photoBlockedApproved === 1 ? " needs" : "s need"} the
+            required photos before payment. Excluded from expected payment.
+          </p>
+        ) : null}
         <p className="text-muted-foreground mt-1 text-xs">
           Pending, rejected and paid referrals are excluded.
         </p>
