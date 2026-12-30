@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { cookies } from "next/headers";
 
 import { issueOtp } from "@/lib/auth/otp";
 import { hashPassword } from "@/lib/auth/password";
@@ -16,7 +17,12 @@ import { sendVerificationEmail } from "@/lib/email/mailers";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { registerSchema } from "@/lib/validation/auth";
 import { User } from "@/models/user";
-import { ReferralError, resolveReferrer } from "@/lib/referrals/service";
+import {
+  ReferralError,
+  resolveReferrer,
+  resolveReferrerCode,
+} from "@/lib/referrals/service";
+import { REFERRAL_LINK_COOKIE } from "@/lib/referrals/shared";
 
 export async function POST(request: NextRequest) {
   const parsed = await parseBody(request, registerSchema);
@@ -38,7 +44,9 @@ export async function POST(request: NextRequest) {
   try {
     await connectDB();
 
-    const existing = await User.findOne({ email }).select("+passwordHash").exec();
+    const existing = await User.findOne({ email })
+      .select("+passwordHash")
+      .exec();
 
     if (existing) {
       // An account already exists. Two cases worth handling gracefully:
@@ -77,7 +85,12 @@ export async function POST(request: NextRequest) {
     const roles: Role[] =
       role === "artisan" ? ["customer", "artisan"] : ["customer"];
 
-    const referral = await resolveReferrer(referrerEmail, email);
+    const store = await cookies();
+    const referral =
+      (await resolveReferrerCode(
+        store.get(REFERRAL_LINK_COOKIE)?.value,
+        email,
+      )) ?? (await resolveReferrer(referrerEmail, email));
     const user = await User.create({
       name,
       email,
@@ -87,8 +100,13 @@ export async function POST(request: NextRequest) {
       emailVerified: null,
       referral,
     });
+    store.delete(REFERRAL_LINK_COOKIE);
 
-    const { code } = await issueOtp(String(user._id), user.email, "verify_email");
+    const { code } = await issueOtp(
+      String(user._id),
+      user.email,
+      "verify_email",
+    );
 
     const sent = await sendVerificationEmail(
       { userId: String(user._id), email: user.email, name: user.name },

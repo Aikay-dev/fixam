@@ -1,4 +1,20 @@
 export const REFERRAL_REWARD_NAIRA = 500;
+export const REFERRAL_WINDOW_MS = 24 * 60 * 60 * 1000;
+export const REFERRAL_LINK_COOKIE = "fixxam-referral-link";
+export const REFERRAL_CODE_PATTERN = /^[A-Za-z0-9_-]{14}$/;
+
+export type ReferralOnboardingState = {
+  userId: string;
+  canClaim: boolean;
+  expiresAt: string;
+  shouldPrompt: boolean;
+  hasInviteLink: boolean;
+  referral: { name: string; status: ReferralStatus } | null;
+};
+
+export function referralDeadline(createdAt: Date) {
+  return new Date(createdAt.getTime() + REFERRAL_WINDOW_MS);
+}
 export const REFERRAL_STATUSES = [
   "pending",
   "approved",

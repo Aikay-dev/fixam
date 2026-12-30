@@ -1,6 +1,6 @@
 import { requireUser } from "@/lib/auth/session";
 import { connectDB } from "@/lib/db";
-import { getReferralTotals } from "@/lib/referrals/service";
+import { getReferralTotals, getReferralInvite } from "@/lib/referrals/service";
 import {
   formatNaira,
   referralPage,
@@ -10,6 +10,8 @@ import { User } from "@/models/user";
 import { ReferralStatusBadge } from "./status";
 import { ReferralSummary } from "./summary";
 import { ReferralPagination } from "./pagination";
+import { ReferralClaimCard } from "./onboarding";
+import { ReferralInviteLink } from "./invite-link";
 
 export async function MemberReferralsPage({
   page: pageParam,
@@ -21,6 +23,7 @@ export async function MemberReferralsPage({
   const user = await requireUser(path);
   await connectDB();
   const totals = await getReferralTotals(user.id);
+  const invite = await getReferralInvite(user.id);
   const pages = Math.max(1, Math.ceil(totals.total / 20));
   const page = Math.min(referralPage(pageParam), pages);
   const people = await User.find({ "referral.referrerUserId": user.id })
@@ -42,14 +45,15 @@ export async function MemberReferralsPage({
           approved by Fixxam. Payments are made manually.
         </p>
       </div>
+      <ReferralClaimCard />
       <div className="rounded-xl border border-primary/20 bg-accent/30 p-5">
         <h2 className="font-semibold">Invite someone to Fixxam</h2>
         <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
-          Ask them to enter{" "}
+          Share your personal link, or ask them to enter{" "}
           <strong className="text-foreground break-all">{user.email}</strong> in
-          “Who referred you?” when they sign up with email or Google. Referrals
-          can only be added at sign-up.
+          “Who referred you?” after signing up. They have 24 hours to add you.
         </p>
+        <ReferralInviteLink url={invite.url} disabled={!user.isVerified} />
         {!user.isVerified ? (
           <p className="text-destructive mt-2 text-sm">
             Verify your email before inviting someone.
@@ -71,7 +75,7 @@ export async function MemberReferralsPage({
           <div className="rounded-xl border border-dashed px-5 py-12">
             <p className="font-medium">Your first referral starts here</p>
             <p className="text-muted-foreground mt-1 text-sm">
-              Share your Fixxam email with someone joining. Their referral and
+              Share your invite link with someone joining. Their referral and
               payment status will appear here.
             </p>
           </div>

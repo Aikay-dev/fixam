@@ -1,7 +1,12 @@
 import "server-only";
 
 import { connectDB } from "@/lib/db";
-import { resolveReferrer } from "@/lib/referrals/service";
+import {
+  claimReferral,
+  ReferralError,
+  resolveReferrer,
+  resolveReferrerCode,
+} from "@/lib/referrals/service";
 import { User } from "@/models/user";
 
 type GoogleIdentity = {
@@ -10,7 +15,11 @@ type GoogleIdentity = {
   image?: string | null;
   emailVerified?: boolean;
 };
-type SignupIntent = { role: "customer" | "artisan"; referrerEmail?: string };
+type SignupIntent = {
+  role: "customer" | "artisan";
+  referrerEmail?: string;
+  referralCode?: string;
+};
 
 /** Shared by the real OAuth callback and the isolated integration tests. */
 export async function syncGoogleUser(
@@ -36,9 +45,20 @@ export async function syncGoogleUser(
         $addToSet: { authProviders: "google" },
       },
     );
+    if (intent?.referralCode && !existing.referral) {
+      try {
+        await claimReferral(String(existing._id), {
+          code: intent.referralCode,
+        });
+      } catch (error) {
+        if (!(error instanceof ReferralError)) throw error;
+      }
+    }
   } else {
     // Attribution is written only on account creation, never on a later login.
-    const referral = await resolveReferrer(intent?.referrerEmail, email);
+    const referral =
+      (await resolveReferrerCode(intent?.referralCode, email)) ??
+      (await resolveReferrer(intent?.referrerEmail, email));
     await User.create({
       email,
       name: identity.name ?? "",

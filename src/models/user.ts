@@ -5,6 +5,7 @@ import {
   type InferSchemaType,
   type Model,
 } from "mongoose";
+import { nanoid } from "nanoid";
 
 import {
   AUTH_PROVIDERS,
@@ -17,8 +18,7 @@ import {
   REFERRAL_STATUSES,
 } from "@/lib/referrals/shared";
 
-// Attribution is created with the account in one write. One account can have
-// only one referrer, including after signup retries or linking Google later.
+// One attribution per account, fixed once saved at signup or within 24 hours.
 const referralSchema = new Schema(
   {
     referrerUserId: {
@@ -32,6 +32,8 @@ const referralSchema = new Schema(
       default: REFERRAL_REWARD_NAIRA,
       immutable: true,
     },
+    attributedAt: { type: Date, default: Date.now },
+    source: { type: String, enum: ["email", "link"], default: "email" },
     status: {
       type: String,
       enum: REFERRAL_STATUSES,
@@ -116,6 +118,8 @@ const userSchema = new Schema(
     lastLoginAt: { type: Date, default: null },
 
     referral: { type: referralSchema, default: null },
+    referralCode: { type: String, default: () => nanoid(14) },
+    referralPromptDismissedAt: { type: Date, default: null },
 
     /** Set by an admin when suspending; surfaced in the suspension email. */
     suspendedReason: { type: String, default: null },
@@ -133,6 +137,7 @@ const userSchema = new Schema(
 userSchema.index({ createdAt: -1 });
 userSchema.index({ "referral.referrerUserId": 1, createdAt: -1 });
 userSchema.index({ "referral.status": 1, createdAt: -1 });
+userSchema.index({ referralCode: 1 }, { unique: true, sparse: true });
 
 // No manual `_id` — Mongoose supplies it as an ObjectId on both hydrated and
 // lean results. Declaring it as a string here makes `{ _id: { $in: [...] } }`

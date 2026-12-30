@@ -105,6 +105,7 @@ export const RATE_LIMITS = {
   /** Signups per IP per hour. */
   signup: { limit: 5, windowMs: 60 * 60 * 1000 },
   referralIntent: { limit: 20, windowMs: 60 * 60 * 1000 },
+  referralClaim: { limit: 10, windowMs: 60 * 60 * 1000 },
   /** OTP requests per user per hour. */
   otp: { limit: 5, windowMs: 60 * 60 * 1000 },
   /** Failed logins per email per 15 minutes. */

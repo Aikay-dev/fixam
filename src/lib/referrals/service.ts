@@ -1,11 +1,28 @@
 import "server-only";
 
 import { Types } from "mongoose";
+import { nanoid } from "nanoid";
 import { connectDB } from "@/lib/db";
 import { User } from "@/models/user";
-import { referralTotals, type ReferralStatus } from "./shared";
+import { clientEnv, isProduction } from "@/lib/env";
+import { SITE } from "@/lib/constants";
+import {
+  referralDeadline,
+  referralTotals,
+  REFERRAL_WINDOW_MS,
+  REFERRAL_CODE_PATTERN,
+  type ReferralStatus,
+  type ReferralOnboardingState,
+} from "./shared";
 
-export class ReferralError extends Error {}
+export class ReferralError extends Error {
+  constructor(
+    message: string,
+    public status = 400,
+  ) {
+    super(message);
+  }
+}
 
 export async function resolveReferrer(
   referrerEmail?: string,
@@ -32,7 +49,151 @@ export async function resolveReferrer(
       "Use the email of an existing, verified Fixxam member, or leave this field empty.",
     );
   }
-  return { referrerUserId: referrer._id };
+  return { referrerUserId: referrer._id, source: "email" as const };
+}
+
+export async function resolveReferrerCode(code?: string, ownEmail?: string) {
+  if (!code || !REFERRAL_CODE_PATTERN.test(code)) return null;
+  await connectDB();
+  const referrer = await User.findOne({
+    referralCode: code,
+    status: "active",
+    emailVerified: { $ne: null },
+  })
+    .select("_id email")
+    .lean()
+    .exec();
+  if (!referrer || referrer.email === ownEmail?.trim().toLowerCase())
+    return null;
+  return { referrerUserId: referrer._id, source: "link" as const };
+}
+
+export async function getReferralInvite(userId: string) {
+  await connectDB();
+  // Old accounts receive their stable code on demand; no user backfill needed.
+  let person = await User.findById(userId)
+    .select("referralCode")
+    .lean()
+    .orFail()
+    .exec();
+  for (let attempt = 0; !person.referralCode && attempt < 4; attempt++) {
+    try {
+      await User.updateOne(
+        { _id: userId, referralCode: null },
+        { $set: { referralCode: nanoid(14) } },
+      );
+    } catch (error) {
+      if (!(
+        error &&
+        typeof error === "object" &&
+        "code" in error &&
+        error.code === 11000
+      ))
+        throw error;
+    }
+    person = await User.findById(userId)
+      .select("referralCode")
+      .lean()
+      .orFail()
+      .exec();
+  }
+  if (!person.referralCode)
+    throw new ReferralError("Could not create an invite link. Try again.", 500);
+  const origin = isProduction ? SITE.url : clientEnv.NEXT_PUBLIC_SITE_URL;
+  return {
+    code: person.referralCode,
+    url: new URL(`/r/${person.referralCode}`, origin).toString(),
+  };
+}
+
+export async function getReferralOnboarding(
+  userId: string,
+  inviteCode?: string,
+): Promise<ReferralOnboardingState> {
+  await connectDB();
+  const person = await User.findById(userId)
+    .select("email status createdAt referral referralPromptDismissedAt")
+    .lean()
+    .exec();
+  if (!person || person.status !== "active")
+    throw new ReferralError("Account unavailable.", 403);
+  const expiresAt = referralDeadline(person.createdAt);
+  const inWindow =
+    person.createdAt.getTime() <= Date.now() &&
+    expiresAt.getTime() > Date.now();
+  const referrer = person.referral
+    ? await User.findById(person.referral.referrerUserId)
+        .select("name")
+        .lean()
+        .exec()
+    : null;
+  return {
+    userId,
+    canClaim: inWindow && !person.referral,
+    expiresAt: expiresAt.toISOString(),
+    shouldPrompt: inWindow && !person.referralPromptDismissedAt,
+    hasInviteLink:
+      inWindow &&
+      !person.referral &&
+      Boolean(await resolveReferrerCode(inviteCode, person.email)),
+    referral: person.referral
+      ? {
+          name: referrer?.name || "Your referrer",
+          status: person.referral.status,
+        }
+      : null,
+  };
+}
+
+export async function claimReferral(
+  userId: string,
+  input: { email?: string; code?: string },
+) {
+  await connectDB();
+  const person = await User.findById(userId)
+    .select("email status createdAt referral")
+    .lean()
+    .exec();
+  if (!person || person.status !== "active")
+    throw new ReferralError("Account unavailable.", 403);
+  if (person.referral)
+    throw new ReferralError(
+      "A referrer is already saved for your account.",
+      409,
+    );
+  const now = new Date();
+  if (person.createdAt > now || referralDeadline(person.createdAt) <= now) {
+    throw new ReferralError("Your 24-hour referral window has ended.", 410);
+  }
+  const referral = input.code
+    ? await resolveReferrerCode(input.code, person.email)
+    : await resolveReferrer(input.email, person.email);
+  if (!referral)
+    throw new ReferralError(
+      "Enter a valid referrer email or use a valid invite link.",
+    );
+  const updated = await User.findOneAndUpdate(
+    {
+      _id: userId,
+      status: "active",
+      referral: null,
+      createdAt: {
+        $gt: new Date(now.getTime() - REFERRAL_WINDOW_MS),
+        $lte: now,
+      },
+    },
+    { $set: { referral: { ...referral, attributedAt: now } } },
+    { returnDocument: "after", runValidators: true },
+  )
+    .select("referral")
+    .lean()
+    .exec();
+  if (!updated)
+    throw new ReferralError(
+      "A referrer is already saved or your 24-hour window has ended.",
+      409,
+    );
+  return updated.referral;
 }
 
 export async function getReferralTotals(referrerUserId?: string) {

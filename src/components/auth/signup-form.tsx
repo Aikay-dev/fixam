@@ -5,6 +5,7 @@ import { authLink, wantsListing } from "@/lib/auth/return-path";
 import { BriefcaseBusiness, Search, Eye, EyeOff, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { signIn } from "next-auth/react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -14,6 +15,7 @@ import { Field, fieldA11y } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ROUTES } from "@/lib/constants";
+import { useReferralOnboarding } from "@/components/referrals/onboarding";
 import {
   registerSchema,
   type RegisterInput,
@@ -30,6 +32,7 @@ export function SignupForm({
   next?: string;
 }) {
   const router = useRouter();
+  const referralOnboarding = useReferralOnboarding();
   const [intent, setIntent] = useState(role);
   const isArtisan = intent === "artisan";
   const destination = isArtisan
@@ -44,8 +47,6 @@ export function SignupForm({
     handleSubmit,
     formState: { errors, isSubmitting },
     setError,
-    getValues,
-    trigger,
   } = useForm<RegisterInput, unknown, RegisterOutput>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
@@ -54,7 +55,6 @@ export function SignupForm({
       email: "",
       password: "",
       website: "",
-      referrerEmail: "",
     },
   });
 
@@ -83,6 +83,15 @@ export function SignupForm({
 
       const params = new URLSearchParams({ email: values.email });
       params.set("next", destination);
+      // The unverified session can add a referrer, but all existing verified-
+      // email gates still apply to listing submission and contact reveals.
+      const login = await signIn("credentials", {
+        email: values.email,
+        password: values.password,
+        redirect: false,
+      }).catch(() => null);
+      if (login?.ok)
+        await referralOnboarding.refresh(true).catch(() => undefined);
       router.push(`${ROUTES.verifyEmail}?${params.toString()}`);
     } catch {
       toast.error("Network problem. Check your connection and try again.");
@@ -132,43 +141,20 @@ export function SignupForm({
         </p>
       </div>
 
-      <Field
-        id="referrerEmail"
-        label="Who referred you? (optional)"
-        error={errors.referrerEmail?.message}
-        hint="Enter their Fixxam email before continuing with Google or email. They can earn ₦500 after approval and see your name and referral status."
-      >
-        <Input
-          {...fieldA11y("referrerEmail", errors.referrerEmail?.message, true)}
-          {...register("referrerEmail")}
-          type="email"
-          inputMode="email"
-          autoComplete="off"
-          placeholder="Their Fixxam email address"
-          disabled={isSubmitting}
-        />
-      </Field>
-
       {googleEnabled ? (
         <>
           <GoogleButton
             next={destination}
             beforeSignIn={async () => {
-              if (!(await trigger("referrerEmail"))) return false;
               const response = await fetch("/api/auth/google-signup", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                   role: intent,
-                  referrerEmail: getValues("referrerEmail"),
                 }),
               });
               const body = await response.json().catch(() => ({}));
               if (!response.ok) {
-                if (body.details?.referrerEmail)
-                  setError("referrerEmail", {
-                    message: body.details.referrerEmail,
-                  });
                 toast.error(
                   body.error ?? "We couldn't prepare your Google sign-up.",
                 );

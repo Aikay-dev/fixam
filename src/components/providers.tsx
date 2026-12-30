@@ -2,6 +2,7 @@
 
 import { SessionProvider } from "next-auth/react";
 import type { ReactNode } from "react";
+import { ReferralOnboarding } from "@/components/referrals/onboarding";
 
 /**
  * Client-side session context.
@@ -18,6 +19,8 @@ import type { ReactNode } from "react";
  */
 export function Providers({ children }: { children: ReactNode }) {
   return (
-    <SessionProvider refetchOnWindowFocus={false}>{children}</SessionProvider>
+    <SessionProvider refetchOnWindowFocus={false}>
+      <ReferralOnboarding>{children}</ReferralOnboarding>
+    </SessionProvider>
   );
 }

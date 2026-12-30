@@ -16,6 +16,10 @@ import {
   googleSignupSchema,
 } from "@/lib/referrals/google-intent";
 import { ReferralError, resolveReferrer } from "@/lib/referrals/service";
+import {
+  REFERRAL_LINK_COOKIE,
+  REFERRAL_CODE_PATTERN,
+} from "@/lib/referrals/shared";
 
 export async function DELETE(request: NextRequest) {
   if (request.headers.get("origin") !== request.nextUrl.origin)
@@ -37,13 +41,24 @@ export async function POST(request: NextRequest) {
       return tooManyRequests("Please wait before trying again.", limit.resetAt);
     await resolveReferrer(parsed.data.referrerEmail);
     const store = await cookies();
-    store.set(GOOGLE_SIGNUP_COOKIE, JSON.stringify(parsed.data), {
-      httpOnly: true,
-      secure: isProduction,
-      sameSite: "lax",
-      path: "/",
-      maxAge: 15 * 60,
-    });
+    const code = store.get(REFERRAL_LINK_COOKIE)?.value;
+    store.set(
+      GOOGLE_SIGNUP_COOKIE,
+      JSON.stringify({
+        ...parsed.data,
+        referralCode:
+          code && REFERRAL_CODE_PATTERN.test(code)
+            ? code
+            : parsed.data.referralCode,
+      }),
+      {
+        httpOnly: true,
+        secure: isProduction,
+        sameSite: "lax",
+        path: "/",
+        maxAge: 15 * 60,
+      },
+    );
     return ok({ ok: true });
   } catch (error) {
     if (error instanceof ReferralError)

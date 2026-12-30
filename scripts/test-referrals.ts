@@ -75,8 +75,14 @@ async function main() {
   const { AuditLog } = await import("../src/models/moderation");
   const { hashPassword } = await import("../src/lib/auth/password");
   const { syncGoogleUser } = await import("../src/lib/auth/google-user");
-  const { getReferralTotals, resolveReferrer, decideReferral } =
-    await import("../src/lib/referrals/service");
+  const {
+    getReferralTotals,
+    resolveReferrer,
+    decideReferral,
+    getReferralInvite,
+    getReferralOnboarding,
+    claimReferral,
+  } = await import("../src/lib/referrals/service");
   const { referralTotals } = await import("../src/lib/referrals/shared");
   const { registerSchema } = await import("../src/lib/validation/auth");
   await connectDB();
@@ -442,9 +448,288 @@ async function main() {
     checked(
       "member and professional dashboards, admin profile links and referral privacy work over real HTTP",
     );
+
+    const invite = await getReferralInvite(String(referrer._id));
+    assert.equal(
+      (await getReferralInvite(String(referrer._id))).url,
+      invite.url,
+    );
+    assert.match(invite.url, /\/r\/[A-Za-z0-9_-]{14}$/);
+    assert.ok(!invite.url.includes(referrer.email));
+    await User.collection.updateOne(
+      { _id: other._id },
+      { $unset: { referralCode: "" } },
+    );
+    const legacyInvites = await Promise.all([
+      getReferralInvite(String(other._id)),
+      getReferralInvite(String(other._id)),
+    ]);
+    assert.equal(legacyInvites[0].code, legacyInvites[1].code);
+    checked(
+      "invite links are stable, hide emails and are created safely for existing members",
+    );
+
+    const linkedEmail = new Session();
+    response = await linkedEmail.fetch(`/r/${invite.code}`);
+    assert.equal(response.status, 307);
+    assert.equal(
+      new URL(response.headers.get("location")!).pathname,
+      "/signup",
+    );
+    assert.match(
+      response.headers.getSetCookie().join(";"),
+      /fixxam-referral-link=.*HttpOnly/,
+    );
+    response = await linkedEmail.json("/api/auth/register", {
+      ...newUser,
+      email: "invite-email@example.test",
+      referrerEmail: undefined,
+    });
+    assert.equal(response.status, 201);
+    const invitedEmail = await User.findOne({
+      email: "invite-email@example.test",
+    }).orFail();
+    assert.equal(
+      String(invitedEmail.referral?.referrerUserId),
+      String(referrer._id),
+    );
+    assert.equal(invitedEmail.referral?.source, "link");
+    assert.equal(linkedEmail.jar.has("fixxam-referral-link"), false);
+    await linkedEmail.signIn(invitedEmail.email);
+    let onboarding = await (await linkedEmail.fetch("/api/me/referral")).json();
+    assert.equal(onboarding.shouldPrompt, true);
+    assert.equal(onboarding.canClaim, false);
+    assert.equal(onboarding.referral.name, referrer.name);
+    checked(
+      "email signup automatically attributes invite links and exposes the welcome confirmation",
+    );
+
+    const linkedGoogle = new Session();
+    await linkedGoogle.fetch(`/r/${invite.code}`);
+    response = await linkedGoogle.json("/api/auth/google-signup", {
+      role: "artisan",
+    });
+    assert.equal(response.status, 200);
+    const linkedIntent = JSON.parse(
+      decodeURIComponent(linkedGoogle.jar.get("fixxam-google-signup")!),
+    );
+    assert.equal(linkedIntent.referralCode, invite.code);
+    await syncGoogleUser(
+      {
+        email: "invite-google@example.test",
+        name: "Nneka Google",
+        emailVerified: true,
+      },
+      linkedIntent,
+    );
+    const invitedGoogle = await User.findOne({
+      email: "invite-google@example.test",
+    }).orFail();
+    assert.equal(
+      String(invitedGoogle.referral?.referrerUserId),
+      String(referrer._id),
+    );
+    assert.equal(invitedGoogle.referral?.source, "link");
+    assert.ok(invitedGoogle.roles.includes("artisan"));
+    checked(
+      "Google signup preserves the invite link through preflight and callback attribution",
+    );
+
+    const latePerson = await User.create({
+      name: "Zainab Late Referral",
+      email: "late@example.test",
+      passwordHash: hash,
+      authProviders: ["credentials"],
+      createdAt: new Date(Date.now() - 23 * 60 * 60 * 1000),
+    });
+    const lateSession = new Session();
+    await lateSession.signIn(latePerson.email);
+    onboarding = await (await lateSession.fetch("/api/me/referral")).json();
+    assert.equal(onboarding.canClaim, true);
+    assert.equal(onboarding.shouldPrompt, true);
+    assert.equal(
+      new Date(onboarding.expiresAt).getTime() - latePerson.createdAt.getTime(),
+      24 * 60 * 60 * 1000,
+    );
+    response = await lateSession.json("/api/me/referral", {
+      action: "dismiss",
+    });
+    assert.equal(response.status, 200);
+    onboarding = await response.json();
+    assert.equal(onboarding.shouldPrompt, false);
+    assert.equal(onboarding.canClaim, true);
+    assert.equal(
+      (
+        await lateSession.json("/api/me/referral", {
+          action: "claim_email",
+          email: latePerson.email,
+        })
+      ).status,
+      400,
+    );
+    assert.equal(
+      (
+        await lateSession.json("/api/me/referral", {
+          action: "claim_email",
+          email: "missing@example.test",
+        })
+      ).status,
+      400,
+    );
+    response = await lateSession.json("/api/me/referral", {
+      action: "claim_email",
+      email: " IFEOMA@example.test ",
+    });
+    assert.equal(response.status, 200);
+    onboarding = await response.json();
+    assert.equal(onboarding.canClaim, false);
+    const lateSaved = await User.findById(latePerson._id).orFail();
+    assert.equal(lateSaved.referral?.amountNaira, 500);
+    assert.equal(lateSaved.referral?.status, "pending");
+    assert.equal(
+      String(lateSaved.referral?.referrerUserId),
+      String(referrer._id),
+    );
+    assert.ok(lateSaved.referral?.attributedAt);
+    assert.equal(
+      (
+        await lateSession.json("/api/me/referral", {
+          action: "claim_email",
+          email: other.email,
+        })
+      ).status,
+      409,
+    );
+    checked(
+      "dismissed prompts can be reopened and referrals saved once during the first 24 hours",
+    );
+
+    const expired = await User.create({
+      name: "Expired Window",
+      email: "expired@example.test",
+      passwordHash: hash,
+      authProviders: ["credentials"],
+      createdAt: new Date(Date.now() - 24 * 60 * 60 * 1000),
+    });
+    const expiredSession = new Session();
+    await expiredSession.signIn(expired.email);
+    assert.equal(
+      (await (await expiredSession.fetch("/api/me/referral")).json()).canClaim,
+      false,
+    );
+    assert.equal(
+      (
+        await expiredSession.json("/api/me/referral", {
+          action: "claim_email",
+          email: referrer.email,
+        })
+      ).status,
+      410,
+    );
+    assert.equal((await User.findById(expired._id).orFail()).referral, null);
+    assert.equal(
+      (
+        await publicClient.json("/api/me/referral", {
+          action: "claim_email",
+          email: referrer.email,
+        })
+      ).status,
+      401,
+    );
+    response = await fetch(BASE + "/api/me/referral", {
+      method: "POST",
+      headers: {
+        origin: "https://unrelated.example",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ action: "dismiss" }),
+    });
+    assert.equal(response.status, 403);
+    checked(
+      "the exact 24-hour boundary, sign-in requirement and cross-site protection are enforced by the API",
+    );
+
+    const concurrent = await User.create({
+      name: "Concurrent Claim",
+      email: "race@example.test",
+      passwordHash: hash,
+      authProviders: ["credentials"],
+    });
+    const raceResults = await Promise.allSettled([
+      claimReferral(String(concurrent._id), { email: referrer.email }),
+      claimReferral(String(concurrent._id), { email: other.email }),
+    ]);
+    assert.equal(
+      raceResults.filter((result) => result.status === "fulfilled").length,
+      1,
+    );
+    assert.equal(
+      (await User.findById(concurrent._id).orFail()).referral?.status,
+      "pending",
+    );
+    checked("simultaneous claims cannot overwrite the first saved referrer");
+
+    const loggedInLink = new Session();
+    const existingNew = await User.create({
+      name: "Existing New Member",
+      email: "existing-new@example.test",
+      passwordHash: hash,
+      authProviders: ["credentials"],
+    });
+    await loggedInLink.signIn(existingNew.email);
+    response = await loggedInLink.fetch(`/r/${invite.code}`);
+    assert.equal(
+      new URL(response.headers.get("location")!).pathname,
+      "/account/referrals",
+    );
+    assert.equal(
+      (await (await loggedInLink.fetch("/api/me/referral")).json())
+        .hasInviteLink,
+      true,
+    );
+    response = await loggedInLink.json("/api/me/referral", {
+      action: "claim_link",
+    });
+    assert.equal(response.status, 200);
+    assert.equal(
+      String(
+        (await User.findById(existingNew._id).orFail()).referral
+          ?.referrerUserId,
+      ),
+      String(referrer._id),
+    );
+    await syncGoogleUser({
+      email: "late-google@example.test",
+      name: "Late Google",
+      emailVerified: true,
+    });
+    await syncGoogleUser(
+      { email: "late-google@example.test", emailVerified: true },
+      { role: "customer", referralCode: invite.code },
+    );
+    assert.equal(
+      String(
+        (await User.findOne({ email: "late-google@example.test" }).orFail())
+          .referral?.referrerUserId,
+      ),
+      String(referrer._id),
+    );
+    await syncGoogleUser(
+      { email: expired.email, emailVerified: true },
+      { role: "customer", referralCode: invite.code },
+    );
+    assert.equal((await User.findById(expired._id).orFail()).referral, null);
+    assert.equal(
+      (await getReferralOnboarding(String(concurrent._id))).canClaim,
+      false,
+    );
+    checked(
+      "invite links also apply to eligible signed-in and Google members without crediting expired accounts",
+    );
     await User.updateOne({ _id: other._id }, { $set: { status: "suspended" } });
     await assert.rejects(resolveReferrer(other.email));
-    assert.equal((await getReferralTotals(String(other._id))).total, 0);
+    // The concurrent attribution may have selected this member as referrer.
+    assert.ok((await getReferralTotals(String(other._id))).total <= 1);
     assert.equal(
       referralTotals([{ status: "rejected", amountNaira: 1500, count: 3 }])
         .expectedNaira,

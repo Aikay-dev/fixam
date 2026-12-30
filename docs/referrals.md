@@ -1,10 +1,15 @@
 # Fixxam referrals
 
-New members can enter an existing, active, email-verified member's email in
-**Who referred you?** before signing up with email or Google. The field is
-optional. Each account can have one referrer, fixed at account creation.
-Existing accounts and signup retries never create another referral or change
-the original referrer. Self-referrals are refused.
+New members see a **Who referred you?** pop-up immediately after signing up
+with email or Google. They can enter an existing, active, email-verified
+member's email, or choose **I'll add it later**. The account dashboard offers
+**Add who referred me** until exactly 24 hours after account creation.
+Dismissal is remembered across visits without closing the 24-hour window.
+
+Each account can have one referrer, fixed once saved. The server enforces the
+deadline using the account's original creation time; a new login or signup
+retry never extends it. Self-referrals and attempts to replace an existing
+referrer are refused. Paid/rejected referrals cannot be replaced either.
 
 Every referral starts **Pending review**, with a fixed **₦500** reward.
 Both customer and professional accounts can refer new members.
@@ -23,6 +28,19 @@ The account and professional overview screens also show earnings:
   amounts.
 - **Paid so far** = rewards an admin has recorded as paid.
 - **Rejected** rewards contribute **₦0** to expected and paid totals.
+
+## Personal invite links
+
+Members can copy their personal invite link from **My referrals**. Links use
+`/r/[code]`, with a stable random code instead of an email address. Existing
+members receive a code on demand; no user backfill is required.
+
+Opening a valid link saves a seven-day HttpOnly, SameSite=Lax attribution
+cookie and redirects to sign-up. New email and Google accounts automatically
+receive that referrer and see a confirmation in the welcome pop-up. An active,
+signed-in member who has no referrer can also use an invite link during their
+first 24 hours. Links do not override a saved referral or credit older accounts.
+Disabled/invalid links still let visitors join without an automatic referral.
 
 ## Admin workflow
 
@@ -50,19 +68,27 @@ existing email allowlist.
 
 ## Storage and Google signup
 
-Attribution and referral history are embedded in the referred `User` document,
-so account creation and attribution happen in one database write. No migration
-or backfill of existing accounts is required. Additive indexes on referrer and
-status support the dashboard queries; `npm run verify:indexes` can explicitly
-build them after deployment.
+Attribution and referral history are embedded in the referred `User` document.
+Invite-link attribution at signup is saved with account creation. Later claims
+use an atomic conditional update requiring no existing referral and an account
+age below 24 hours. The attribution stores its source and creation time.
+No migration or backfill is required. Additive indexes on referrer, status and
+the unique sparse invite code support queries; `npm run verify:indexes` can
+explicitly build them after deployment.
 
-Before redirecting to Google, the signup form validates the referral email and
-saves the selected signup role and referrer in a short-lived HttpOnly,
-SameSite=Lax cookie. The real OAuth callback consumes it and calls
-`syncGoogleUser`. Attribution is applied only when creating a new account.
-The login flow clears any cancelled signup context before starting Google
-sign-in. Google remains responsible for authentication; referral context never
-grants a session or admin access.
+Before redirecting to Google, the signup form saves the selected role and any
+invite code in a short-lived HttpOnly, SameSite=Lax cookie. The real OAuth
+callback consumes it and calls `syncGoogleUser`. A link applies on account
+creation, or to an existing account only while the same 24-hour rule allows it.
+The login flow clears cancelled manual signup context but preserves invite
+links through the Google redirect. Legacy API clients can still submit a
+referrer email at account creation.
+
+Successful email signup starts an unverified credentials session so the
+welcome pop-up appears before the email-verification page. Existing verified
+email gates still protect contact reveals and professional listing submission.
+Google remains responsible for authentication; referral context never grants
+a session or admin access.
 
 ## Verification
 
@@ -76,8 +102,9 @@ npm run build
 The referral suite starts its own local server on port 3017, uses a fresh
 `fixxam_referral_test_*` database on the configured MongoDB server, disables
 outbound emails and removes the isolated database on completion. It checks
-real credential signup, Google preflight cookies and callback account writing,
-repeat signup/login, self-referrals, admin authorization, verification gates,
-concurrent payment recording, rejection totals, member privacy and admin
-profile navigation. It does not automate a live Google account consent flow
-or send a real payment.
+real credential signup, invite-link cookies, Google preflight and callback
+account writing, stable invite codes for old accounts, repeat signup/login,
+the 24-hour boundary, later claims, dismissal, concurrent attribution,
+self-referrals, admin authorization, verification gates, concurrent payment
+recording, rejection totals, member privacy and admin profile navigation.
+It does not automate a live Google account consent flow or send a real payment.
