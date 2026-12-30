@@ -45,7 +45,6 @@ export function ReferralInviteLink({
       </div>
       <p className="text-muted-foreground text-xs">
         People who sign up through this link are automatically referred by you.
-        It works with email and Google.
       </p>
       <p aria-live="polite" className="text-sm">
         {error || (copied ? "Your link is ready to share." : "")}

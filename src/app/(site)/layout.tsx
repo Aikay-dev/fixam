@@ -1,5 +1,6 @@
 import { SiteFooter } from "@/components/site/footer";
 import { SiteHeader } from "@/components/site/header";
+import { SiteMobileNavigation } from "@/components/site/mobile-navigation";
 
 export default function SiteLayout({
   children,
@@ -9,6 +10,7 @@ export default function SiteLayout({
       <SiteHeader />
       <div className="flex-1">{children}</div>
       <SiteFooter />
+      <SiteMobileNavigation />
     </div>
   );
 }

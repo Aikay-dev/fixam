@@ -167,6 +167,12 @@
 }
 
 @layer utilities {
+  @media (width < 64rem) {
+    html {
+      scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+    }
+  }
+
   /* Full-bleed hero type. Capped well below the shouting threshold. */
   .text-display {
     font-size: clamp(2.25rem, 6vw, 4.5rem);
