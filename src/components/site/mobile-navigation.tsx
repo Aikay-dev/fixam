@@ -1,6 +1,6 @@
 "use client";
 
-import { House, Search, UserRound, Users, Wrench } from "lucide-react";
+import { House, Search, UserRound, Wrench } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { usePathname } from "next/navigation";
 
@@ -31,18 +31,12 @@ export function SiteMobileNavigation() {
             pathname.startsWith(ROUTES.directory) ||
             pathname.startsWith("/services/"),
         },
-        signedIn
-          ? {
-              href: `${accountHref}/referrals`,
-              label: "Referrals",
-              icon: <Users />,
-            }
-          : {
-              href: ROUTES.listYourServices,
-              label: "List services",
-              icon: <Wrench />,
-              active: pathname === ROUTES.listYourServices,
-            },
+        {
+          href: professional ? ROUTES.proProfile : ROUTES.listYourServices,
+          label: professional ? "My listing" : "List services",
+          icon: <Wrench />,
+          active: pathname === ROUTES.listYourServices,
+        },
         {
           href: signedIn ? accountHref : ROUTES.login,
           label: signedIn ? "Dashboard" : "Sign in",
